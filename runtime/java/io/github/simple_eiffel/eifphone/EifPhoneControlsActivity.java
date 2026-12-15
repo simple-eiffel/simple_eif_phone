@@ -32,6 +32,7 @@ import android.text.style.UnderlineSpan;
 import android.view.Gravity;
 import android.util.TypedValue;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.SurfaceHolder;
 import android.view.View;
 import android.view.ViewGroup;
@@ -88,6 +89,7 @@ public class EifPhoneControlsActivity extends EifPhoneActivity {
 	private static final int CALLED = 60;
 	private static final int FAILED = 61;
 	private static final int BACK = 62;
+	private static final int PINCHED = 64;
 
 	private static final int ARG_NONE = 0;
 	private static final int ARG_INT = 1;
@@ -161,6 +163,15 @@ public class EifPhoneControlsActivity extends EifPhoneActivity {
 	public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
 		super.onRequestPermissionsResult(code, permissions, results);
 		EifPhoneRecorder.permissionResult(code, permissions, results);
+		EifPhoneLocation.permissionResult(code, permissions, results);
+	}
+
+	/** A link that came while the app ran (the manifest makes it singleTask). */
+	@Override
+	protected void onNewIntent(android.content.Intent intent) {
+		super.onNewIntent(intent);
+		setIntent(intent);
+		EifPhoneLinks.arrived(intent);
 	}
 
 	@Override
@@ -484,6 +495,7 @@ public class EifPhoneControlsActivity extends EifPhoneActivity {
 			AdapterView.OnItemSelectedListener, View.OnTouchListener, SurfaceHolder.Callback {
 		private final int id;
 		public boolean quiet;
+		private ScaleGestureDetector pinch;
 
 		public Listener(int id) {
 			this.id = id;
@@ -522,6 +534,18 @@ public class EifPhoneControlsActivity extends EifPhoneActivity {
 
 		@Override public boolean onTouch(View v, MotionEvent e) {
 			int action = e.getActionMasked();
+			if (pinch == null) {
+				pinch = new ScaleGestureDetector(v.getContext(), new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+					@Override public boolean onScale(ScaleGestureDetector d) {
+						send(PINCHED, id, Math.round(d.getScaleFactor() * 10000f), 0, null);
+						return true;
+					}
+				});
+			}
+			pinch.onTouchEvent(e);
+			if (e.getPointerCount() > 1 && action == MotionEvent.ACTION_MOVE) {
+				return true;   /* two fingers pinch; they do not also drag */
+			}
 			if (action == MotionEvent.ACTION_DOWN) {
 				send(PRESSED, id, Math.round(e.getX()), Math.round(e.getY()), null);
 			} else if (action == MotionEvent.ACTION_MOVE) {

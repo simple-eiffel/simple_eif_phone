@@ -281,16 +281,25 @@ static void sephone_drain_mail(void)
 int sephone_wait(int timeout_ms)
 {
 	int64_t deadline = timeout_ms < 0 ? -1 : sephone_now_ns() + (int64_t)timeout_ms * 1000000LL;
+	int polled = 0;
 	sephone_drain_mail();
 	while (s_count == 0) {   /* G-1: poll Android only while the queue is empty */
 		struct android_poll_source *src = NULL;
 		int events = 0, wait_ms = -1, r;
 		if (deadline >= 0) {
 			int64_t left = deadline - sephone_now_ns();
-			if (left <= 0) return 0;
-			wait_ms = (int)((left + 999999) / 1000000);
+			if (left <= 0) {
+				if (polled) return 0;
+				/* A zero wait still hears Android once. Android's UI thread blocks
+				   in onPause until this thread takes APP_CMD_PAUSE, so a loop that
+				   only ever polls with 0 (a 3D view drawing every frame) would
+				   otherwise freeze the UI thread for good. */
+				wait_ms = 0;
+			} else
+				wait_ms = (int)((left + 999999) / 1000000);
 		}
 		r = ALooper_pollOnce(wait_ms, NULL, &events, (void **)&src);
+		polled = 1;
 		if (r >= 0 && src) src->process(s_app, src);   /* one command per call */
 		sephone_drain_mail();
 	}

@@ -18,6 +18,7 @@
  * a drawing thread, so the sephone_canvas_* functions run on the Eiffel thread.
  */
 #include <android/log.h>
+#include <android/native_window_jni.h>
 #include <jni.h>
 #include <pthread.h>
 #include <stdarg.h>
@@ -784,6 +785,24 @@ double sephone_canvas_measure(const char *text, double size, int bold)
 	result = (double)(*env)->CallFloatMethod(env, s_paint, s_m_measure, words);
 	(*env)->DeleteLocalRef(env, words);
 	return result;
+}
+
+/* The Eiffel thread: the window behind canvas `id', for an OpenGL ES surface.
+ * NULL if the canvas has no surface. The caller releases it (ANativeWindow_release).
+ * A canvas given to OpenGL ES must not be drawn with sephone_canvas_* as well. */
+void *sephone_canvas_window(int id)
+{
+	JNIEnv *env = sephone_thread_env();
+	sephone_view *v = view_of(id);
+	jobject surface;
+	ANativeWindow *w = NULL;
+	if (!s_ready || !v || !v->holder) return NULL;
+	surface = call_object(env, v->holder, "getSurface", "()Landroid/view/Surface;");
+	if (surface) {
+		w = ANativeWindow_fromSurface(env, surface);
+		(*env)->DeleteLocalRef(env, surface);
+	}
+	return (void *)w;
 }
 
 /* ------------------------------------------------------------------ setup */

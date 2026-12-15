@@ -186,6 +186,41 @@ feature -- Project
 			assert ("kept", p.uses_recorder)
 		end
 
+	test_project_navigation_keys
+			-- location, gl, navigation and links are off by default, need controls,
+			-- and are kept when valid. A link scheme must be lower case and listed once.
+		local
+			p: EIFPHONE_PROJECT
+			l_toml: STRING
+		do
+			create p.make
+			p.load (project_folder ("nonav", Good_toml))
+			assert ("valid without", p.is_valid)
+			assert ("off by default", not p.uses_location and not p.uses_gl and not p.is_navigation_app and not p.takes_links)
+			across <<"location = true", "gl = true", "navigation = true", "links = [%"google.navigation%"]">> as ic loop
+				l_toml := Good_toml.twin
+				l_toml.replace_substring_all ("min_sdk = 26", "min_sdk = 26%N" + ic)
+				p.load (project_folder ("navalone", l_toml))
+				assert ("invalid alone: " + ic, not p.is_valid)
+			end
+			l_toml := Good_toml.twin
+			l_toml.replace_substring_all ("min_sdk = 26", "min_sdk = 26%Ncontrols = true%Nlocation = true%Ngl = true%Nnavigation = true%Nlinks = [%"google.navigation%"]")
+			p.load (project_folder ("nav", l_toml))
+			assert ("valid with controls", p.is_valid)
+			assert ("all kept", p.uses_location and p.uses_gl and p.is_navigation_app and p.takes_links)
+			assert ("scheme kept", p.link_schemes.count = 1 and then p.link_schemes.first.same_string ("google.navigation"))
+			l_toml := Good_toml.twin
+			l_toml.replace_substring_all ("min_sdk = 26", "min_sdk = 26%Ncontrols = true%Nlinks = [%"Geo%"]")
+			p.load (project_folder ("navupper", l_toml))
+			assert ("upper case refused", not p.is_valid)
+			assert ("named", p.errors.first.starts_with ({STRING_32} "eifphone.toml: [android] links"))
+			l_toml := Good_toml.twin
+			l_toml.replace_substring_all ("min_sdk = 26", "min_sdk = 26%Ncontrols = true%Nlinks = [%"geo%", %"geo%"]")
+			p.load (project_folder ("navtwice", l_toml))
+			assert ("twice refused", not p.is_valid)
+			assert ("link schemes", p.is_link_scheme ("google.navigation") and p.is_link_scheme ("geo.action") and not p.is_link_scheme ("1geo") and not p.is_link_scheme (""))
+		end
+
 	test_project_bad_orientation_named
 			-- Only portrait and landscape are allowed.
 		local

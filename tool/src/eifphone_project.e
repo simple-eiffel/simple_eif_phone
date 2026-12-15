@@ -27,6 +27,7 @@ feature {NONE} -- Initialization
 			create ecf_target.make_empty
 			create abis.make (2)
 			create permissions.make (0)
+			create link_schemes.make (0)
 			create native_sources.make (0)
 			create native_includes.make (0)
 			create native_defines.make (0)
@@ -126,6 +127,19 @@ feature -- Access: [android]
 			-- Does the app use Android's own controls? Brings the Java helper with it.
 	uses_recorder: BOOLEAN
 			-- Does the app record the microphone? Brings the permissions and the service.
+	uses_location: BOOLEAN
+			-- Does the app read the GPS? Brings the location permissions.
+	uses_gl: BOOLEAN
+			-- Does the app draw with OpenGL ES 3? Requires it of the phone and links EGL and GLESv3.
+	is_navigation_app: BOOLEAN
+			-- Does the app take geo: links and the NAVIGATE action, as a navigation app does?
+	link_schemes: ARRAYED_LIST [STRING_8]
+			-- More link schemes the app opens with VIEW, such as "google.navigation".
+	takes_links: BOOLEAN
+			-- Can other apps send this one links? Makes the activity singleTask.
+		do
+			Result := is_navigation_app or not link_schemes.is_empty
+		end
 	orientation: detachable STRING_32
 			-- "portrait" or "landscape" to hold the screen that way; Void to follow the phone.
 	launch_activity: STRING_8
@@ -248,6 +262,23 @@ feature -- Validation helpers
 			Result := l_parts.count >= 2 and then across l_parts as ic all is_identifier (ic) end
 		end
 
+	is_link_scheme (a_s: READABLE_STRING_8): BOOLEAN
+			-- A lower-case letter, then lower-case letters, digits, '+', '-' or '.'
+			-- (RFC 3986). Android matches schemes exactly, and its documents ask for lower case.
+		local
+			i: INTEGER
+			c: CHARACTER_8
+		do
+			if not a_s.is_empty and then (a_s [1].is_alpha and a_s [1].is_lower) then
+				Result := True
+				from i := 2 until not Result or i > a_s.count loop
+					c := a_s [i]
+					Result := (c.is_alpha and c.is_lower) or c.is_digit or c = '+' or c = '-' or c = '.'
+					i := i + 1
+				end
+			end
+		end
+
 	is_env_name (a_name: READABLE_STRING_8): BOOLEAN
 			-- Letter or '_' first; letters, digits, '_' after (a variable NAME,
 			-- never a value; RA-8).
@@ -290,6 +321,10 @@ feature {NONE} -- Reading tables
 			uses_java_helper := False
 			uses_controls := False
 			uses_recorder := False
+			uses_location := False
+			uses_gl := False
+			is_navigation_app := False
+			link_schemes.wipe_out
 			orientation := Void
 			permissions.wipe_out
 			keystore_path := Void
@@ -380,6 +415,29 @@ feature {NONE} -- Reading tables
 				uses_recorder := flag (al_t, "android", "recorder")
 				if uses_recorder and not uses_controls then
 					add_error ("android", {STRING_32} "recorder needs controls = true")
+				end
+				uses_location := flag (al_t, "android", "location")
+				if uses_location and not uses_controls then
+					add_error ("android", {STRING_32} "location needs controls = true")
+				end
+				uses_gl := flag (al_t, "android", "gl")
+				if uses_gl and not uses_controls then
+					add_error ("android", {STRING_32} "gl needs controls = true")
+				end
+				is_navigation_app := flag (al_t, "android", "navigation")
+				if attached string_list (al_t, "android", "links", False) as al_l then
+					across al_l as ic loop
+						if not is_link_scheme (ic) then
+							add_error ("android", {STRING_32} "links: %"" + ic.to_string_32 + "%" is not a link scheme (a lower-case letter, then lower-case letters, digits, + - or .)")
+						elseif across link_schemes as ic_s some ic_s.same_string (ic) end then
+							add_error ("android", {STRING_32} "links: %"" + ic.to_string_32 + "%" is listed twice")
+						else
+							link_schemes.extend (ic)
+						end
+					end
+				end
+				if takes_links and not uses_controls then
+					add_error ("android", {STRING_32} "navigation and links need controls = true")
 				end
 				uses_java_helper := uses_java_helper or uses_controls
 				if attached text (al_t, "android", "orientation", False) as al_v then

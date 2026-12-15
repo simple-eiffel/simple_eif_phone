@@ -275,6 +275,26 @@ feature -- Build (AC-2, AC-4, FR-008, FR-011)
 			assert ("microphone service", l_manifest.has_substring ("android:foregroundServiceType=%"microphone%""))
 		end
 
+	test_navigation_app
+			-- location, gl, navigation and links reach the manifest, and EGL and GLESv3 link.
+		local
+			d: PATH
+			l_manifest: STRING
+		do
+			d := new_project ("navapp")
+			toml_replace (d, "java_helper = false", "controls = true%Nlocation = true%Ngl = true%Nnavigation = true%Nlinks = [%"google.navigation%"]")
+			run_tool ({STRING_32} "build " + text_of (d))
+			assert ("built: " + last_text, last_exit = 0)
+			l_manifest := read_text (d.extended ("build").extended ("AndroidManifest.xml"))
+			assert ("precise location", l_manifest.has_substring ("android.permission.ACCESS_FINE_LOCATION"))
+			assert ("needs GL ES 3", l_manifest.has_substring ("android:glEsVersion=%"0x00030000%""))
+			assert ("one copy", l_manifest.has_substring ("android:launchMode=%"singleTask%""))
+			assert ("navigate action", l_manifest.has_substring ("android.intent.action.NAVIGATE"))
+			assert ("geo links", l_manifest.has_substring ("android:scheme=%"geo%""))
+			assert ("listed scheme", l_manifest.has_substring ("android:scheme=%"google.navigation%""))
+			assert ("browsable", l_manifest.has_substring ("android.intent.category.BROWSABLE"))
+		end
+
 	test_q12_icon_and_permissions_in_manifest
 			-- Q12: [app] icon and [android] permissions reach the finished APK.
 		local
