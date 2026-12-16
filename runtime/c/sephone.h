@@ -110,6 +110,7 @@
 #define SEPHONE_CONTROL_CALLED 60
 #define SEPHONE_CONTROL_FAILED 61
 #define SEPHONE_CONTROL_BACK 62
+#define SEPHONE_CONTROL_PINCHED 64
 #define SEPHONE_TOUCH_DOWN 20
 #define SEPHONE_TOUCH_MOVE 21
 #define SEPHONE_TOUCH_UP 22
@@ -230,6 +231,7 @@ void sephone_canvas_rect(double x, double y, double w, double h);
 void sephone_canvas_line(double x1, double y1, double x2, double y2, double width);
 void sephone_canvas_text(double x, double y, const char *text, double size, int bold);
 double sephone_canvas_measure(const char *text, double size, int bold);
+void *sephone_canvas_window(int id);   /* ANativeWindow behind canvas `id', for OpenGL ES; NULL if none. The caller releases it. */
 
 /* Window and frame (RGBX_8888 window buffer). */
 int  sephone_window_exists(void);

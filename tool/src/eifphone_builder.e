@@ -154,6 +154,12 @@ feature -- Basic operations
 
 feature -- Stages
 
+	Location_permissions: ARRAY [STRING_8]
+			-- What `location = true' asks Android for.
+		once
+			Result := <<"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION">>
+		end
+
 	Recorder_permissions: ARRAY [STRING_8]
 			-- What `recorder = true' asks Android for.
 		once
@@ -227,6 +233,14 @@ feature -- Manifest
 					Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
 				end
 			end
+			if project.uses_location then
+				across Location_permissions as ic loop
+					Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
+				end
+			end
+			if project.uses_gl then
+				Result.append ({STRING_32} "    <uses-feature android:glEsVersion=%"0x00030000%" android:required=%"true%"/>%N")
+			end
 			if project.uses_java_helper then
 					-- Android 11 on: the speech engine stays hidden from an app that does not ask.
 				Result.append ({STRING_32} "    <queries>%N        <intent>%N            <action android:name=%"android.intent.action.TTS_SERVICE%"/>%N        </intent>%N    </queries>%N")
@@ -248,6 +262,10 @@ feature -- Manifest
 			Result.append ({STRING_32} "        <activity%N")
 			Result.append ({STRING_32} "            android:name=%"" + l_activity + {STRING_32} "%"%N")
 			Result.append ({STRING_32} "            android:exported=%"true%"%N")
+			if project.takes_links then
+					-- One copy of the app: a link that comes while it runs reaches it (onNewIntent).
+				Result.append ({STRING_32} "            android:launchMode=%"singleTask%"%N")
+			end
 			Result.append ({STRING_32} "            android:windowSoftInputMode=%"adjustResize%"%N")
 			if attached project.orientation as al_orientation then
 				Result.append ({STRING_32} "            android:screenOrientation=%"" + al_orientation + {STRING_32} "%"%N")
@@ -259,6 +277,13 @@ feature -- Manifest
 			Result.append ({STRING_32} "                <action android:name=%"android.intent.action.MAIN%"/>%N")
 			Result.append ({STRING_32} "                <category android:name=%"android.intent.category.LAUNCHER%"/>%N")
 			Result.append ({STRING_32} "            </intent-filter>%N")
+			if project.is_navigation_app then
+				Result.append (link_filter (Action_navigate, "geo", False))
+				Result.append (link_filter (Action_view, "geo", True))
+			end
+			across project.link_schemes as ic loop
+				Result.append (link_filter (Action_view, ic, True))
+			end
 			Result.append ({STRING_32} "        </activity>%N")
 			if project.uses_recorder then
 				Result.append ({STRING_32} "        <service%N")
@@ -273,7 +298,35 @@ feature -- Manifest
 			label_escaped: Result.has_substring (xml_escaped (project.label))
 			config_changes: Result.has_substring (Manifest_config_changes.to_string_32)
 			code_iff_helper: Result.has_substring ({STRING_32} "android:hasCode=%"true%"") = project.uses_java_helper
+			navigate_iff_navigation: Result.has_substring (Action_navigate.to_string_32) = project.is_navigation_app
+			single_iff_links: Result.has_substring ({STRING_32} "singleTask") = project.takes_links
+			gl_iff_asked: Result.has_substring ({STRING_32} "glEsVersion") = project.uses_gl
 		end
+
+	link_filter (a_action, a_scheme: READABLE_STRING_8; a_browsable: BOOLEAN): STRING_32
+			-- An intent filter taking `a_action' on links of `a_scheme'. A browsable one
+			-- also takes the link when it is tapped in a web page.
+		require
+			action_given: not a_action.is_empty
+			scheme_valid: project.is_link_scheme (a_scheme)
+		do
+			create Result.make (256)
+			Result.append ({STRING_32} "            <intent-filter>%N")
+			Result.append ({STRING_32} "                <action android:name=%"" + a_action.to_string_32 + {STRING_32} "%"/>%N")
+			Result.append ({STRING_32} "                <category android:name=%"android.intent.category.DEFAULT%"/>%N")
+			if a_browsable then
+				Result.append ({STRING_32} "                <category android:name=%"android.intent.category.BROWSABLE%"/>%N")
+			end
+			Result.append ({STRING_32} "                <data android:scheme=%"" + a_scheme.to_string_32 + {STRING_32} "%"/>%N")
+			Result.append ({STRING_32} "            </intent-filter>%N")
+		ensure
+			names_scheme: Result.has_substring ({STRING_32} "android:scheme=%"" + a_scheme.to_string_32 + {STRING_32} "%"")
+		end
+
+	Action_navigate: STRING_8 = "android.intent.action.NAVIGATE"
+			-- What Gemini and the Google Assistant send to start driving (with a geo: link).
+
+	Action_view: STRING_8 = "android.intent.action.VIEW"
 
 	manifest_value (a_text: READABLE_STRING_32): STRING_32
 			-- `a_text' as plain text in a manifest attribute. aapt2 reads a
@@ -340,7 +393,8 @@ feature {NONE} -- Stages
 				(create {RAW_FILE}.make_with_path (ic)).delete
 			end
 			run_stage (Stage_generate_c, finder.Tool_gec, build_folder.extended ("gen"),
-				runner.quoted (tools.gec) + {STRING_32} " --cc=no --finalize --target=" + project.ecf_target.to_string_32
+				runner.quoted (tools.gec) + {STRING_32} " --cc=no --finalize --variable=" + Target_variable
+					+ {STRING_32} " --target=" + project.ecf_target.to_string_32
 					+ {STRING_32} " " + runner.quoted (project.directory.absolute_path.extended (project.ecf_name)))
 		end
 
@@ -399,7 +453,17 @@ feature {NONE} -- Stages
 			run_stage (Stage_link + " " + a_abi, finder.Tool_clang, build_folder,
 				runner.quoted (tools.clang) + {STRING_32} " --target=" + triple (a_abi) + project.min_sdk.out.to_string_32
 					+ {STRING_32} " -shared -o " + runner.quoted (library_file (a_abi)) + l_objs
-					+ {STRING_32} " -u ANativeActivity_onCreate -Wl,-z,max-page-size=16384 -Wl,--no-undefined -landroid -llog -lm -ldl -pthread")
+					+ {STRING_32} " -u ANativeActivity_onCreate -Wl,-z,max-page-size=16384 -Wl,--no-undefined -landroid -llog -lm -ldl -pthread" + gl_libraries)
+		end
+
+	gl_libraries: STRING_32
+			-- What `gl = true' adds to the link.
+		do
+			if project.uses_gl then
+				Result := {STRING_32} " -lEGL -lGLESv3"
+			else
+				create Result.make_empty
+			end
 		end
 
 	do_dex
@@ -713,6 +777,9 @@ feature {NONE} -- Stage support
 			Result.append ({STRING_32} " -I" + runner.quoted (tools.gec_runtime_include))
 				-- The ISE time library keeps its C header beside its classes.
 			Result.append ({STRING_32} " -I" + runner.quoted (tools.ise_library.extended ("library").extended ("time").extended ("spec").extended ("include")))
+			across gec_external_includes as ic loop
+				Result.append ({STRING_32} " -I" + runner.quoted (ic))
+			end
 			across project.native_abi_includes as ic loop
 				Result.append ({STRING_32} " -I" + runner.quoted (project.for_abi (ic, a_abi)))
 			end
@@ -721,6 +788,51 @@ feature {NONE} -- Stage support
 			end
 			across project.native_defines as ic loop
 				Result.append ({STRING_32} " -D" + ic.to_string_32)
+			end
+		end
+
+	Target_variable: STRING_32 = "eifphone_target=android"
+			-- Given to gec, so a library can choose its Android code. gec judges ECF
+			-- <platform> conditions by the computer it runs on, so on Windows they pick
+			-- Windows code; a library adds a second condition block that this satisfies:
+			--     <condition><platform excluded_value="windows"/></condition>
+			--     <condition><custom name="eifphone_target" value="android"/></condition>
+			-- and on its Windows cluster: <custom name="eifphone_target" excluded_value="android"/>.
+
+	gec_external_includes: ARRAYED_LIST [PATH]
+			-- The folders the ECFs name in <external_include>, as gec wrote them into
+			-- the C build script beside its C (-I"folder"). gec's own runtime folders are
+			-- left out: `compile_flags' gives the Android ones. Read from a Windows
+			-- script (.bat); gec's Unix script is not yet read.
+		local
+			f: PLAIN_TEXT_FILE
+			l_text: STRING_8
+			l_folder: STRING_8
+			i, j: INTEGER
+		do
+			create Result.make (4)
+			across files_with_extension (generated_folder, "bat") as ic loop
+				create f.make_with_path (ic)
+				f.open_read
+				if f.count > 0 then
+					f.read_stream (f.count)
+				end
+				l_text := f.last_string
+				f.close
+				from i := l_text.substring_index ("-I%"", 1) until i = 0 loop
+					j := l_text.index_of ('%"', i + 3)
+					if j > i + 3 then
+						l_folder := l_text.substring (i + 3, j - 1)
+						if not (l_folder.has_substring ("gec\backend") or l_folder.has_substring ("gec/backend"))
+							and then not across Result as r some r.name.same_string_general (l_folder) end
+						then
+							Result.extend (create {PATH}.make_from_string (l_folder))
+						end
+						i := l_text.substring_index ("-I%"", j + 1)
+					else
+						i := 0
+					end
+				end
 			end
 		end
 

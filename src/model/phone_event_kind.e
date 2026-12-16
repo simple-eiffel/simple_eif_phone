@@ -76,6 +76,9 @@ feature -- Codes: Android's controls
 	Kind_control_back: INTEGER = 62
 	Kind_keyboard_top: INTEGER = 63
 			-- The keyboard's top edge in screen pixels moved: `service_code', 0 if it is gone.
+	Kind_control_pinched: INTEGER = 64
+			-- Two fingers pinched on a surface: `x' is the size change times 10000.
+			-- The keyboard's top edge in screen pixels moved: `service_code', 0 if it is gone.
 
 feature -- Families
 
@@ -109,7 +112,7 @@ feature -- Families
 	is_control_kind (a_k: INTEGER): BOOLEAN
 			-- Is `a_k' from one of Android's controls?
 		do
-			Result := Kind_control_clicked <= a_k and a_k <= Kind_control_back
+			Result := (Kind_control_clicked <= a_k and a_k <= Kind_control_back) or a_k = Kind_control_pinched
 		end
 
 	is_speech_kind (a_k: INTEGER): BOOLEAN
@@ -188,6 +191,7 @@ feature -- Names
 			when Kind_control_called then Result := "control_called"
 			when Kind_control_failed then Result := "control_failed"
 			when Kind_control_back then Result := "control_back"
+			when Kind_control_pinched then Result := "control_pinched"
 			else
 				Result := "none"
 			end

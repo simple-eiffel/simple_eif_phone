@@ -10,7 +10,7 @@ class
 	PHONE_CANVAS
 
 inherit
-	PHONE_CONTROL
+	PHONE_SURFACE_CONTROL
 		redefine
 			handle_own
 		end
@@ -43,9 +43,6 @@ feature -- Access
 	on_paint: detachable PROCEDURE [TUPLE [PHONE_PAINTER, INTEGER, INTEGER]]
 			-- Draws everything: painter, width, height.
 
-	on_press, on_sweep, on_release: detachable PROCEDURE [TUPLE [REAL_64, REAL_64]]
-			-- The finger came down, moved, or lifted, at x and y.
-
 	is_repaint_waiting: BOOLEAN
 			-- Has `request_repaint' been called since the last paint?
 
@@ -65,27 +62,6 @@ feature -- Element change
 			on_paint := a_action
 		ensure
 			set: on_paint = a_action
-		end
-
-	set_on_press (a_action: PROCEDURE [TUPLE [REAL_64, REAL_64]])
-		do
-			on_press := a_action
-		ensure
-			set: on_press = a_action
-		end
-
-	set_on_sweep (a_action: PROCEDURE [TUPLE [REAL_64, REAL_64]])
-		do
-			on_sweep := a_action
-		ensure
-			set: on_sweep = a_action
-		end
-
-	set_on_release (a_action: PROCEDURE [TUPLE [REAL_64, REAL_64]])
-		do
-			on_release := a_action
-		ensure
-			set: on_release = a_action
 		end
 
 feature -- Commands
@@ -130,21 +106,8 @@ feature {NONE} -- Implementation
 				repaint
 			when Kind_control_canvas_lost then
 				is_ready := False
-			when Kind_control_pressed then
-				finger (on_press, a_event)
-			when Kind_control_swept then
-				finger (on_sweep, a_event)
-			when Kind_control_released then
-				finger (on_release, a_event)
 			else
-			end
-		end
-
-	finger (a_action: detachable PROCEDURE [TUPLE [REAL_64, REAL_64]]; a_event: PHONE_EVENT)
-			-- Report the finger's place to `a_action'.
-		do
-			if attached a_action as al_action then
-				al_action.call ([controls.to_measure (a_event.x), controls.to_measure (a_event.y)])
+				handle_finger (a_event)
 			end
 		end
 

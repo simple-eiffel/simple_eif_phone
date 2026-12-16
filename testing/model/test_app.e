@@ -75,6 +75,9 @@ feature {NONE} -- Test Runners
 			run_test (agent l_hostile.test_a_every_kind_has_a_name, "test_a_every_kind_has_a_name")
 			create l_controls
 			run_test (agent l_controls.test_ids_and_orders, "test_ids_and_orders")
+			run_test (agent l_controls.test_fix_wire, "test_fix_wire")
+			run_test (agent l_controls.test_location_hears_fix_and_states, "test_location_hears_fix_and_states")
+			run_test (agent l_controls.test_links_launch_and_arrival, "test_links_launch_and_arrival")
 			run_test (agent l_controls.test_growing_share, "test_growing_share")
 			run_test (agent l_controls.test_button_click, "test_button_click")
 			run_test (agent l_controls.test_event_for_nobody_is_ignored, "test_event_for_nobody_is_ignored")
@@ -87,6 +90,7 @@ feature {NONE} -- Test Runners
 			run_test (agent l_controls.test_list_selection, "test_list_selection")
 			run_test (agent l_controls.test_canvas_paints_when_ready, "test_canvas_paints_when_ready")
 			run_test (agent l_controls.test_canvas_finger, "test_canvas_finger")
+			run_test (agent l_controls.test_surface_pinch, "test_surface_pinch")
 			run_test (agent l_controls.test_repaint_requests_collapse, "test_repaint_requests_collapse")
 			run_test (agent l_controls.test_confirm_answers_once, "test_confirm_answers_once")
 			run_test (agent l_controls.test_general_route, "test_general_route")

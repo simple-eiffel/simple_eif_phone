@@ -259,6 +259,28 @@ feature -- Canvas
 			assert ("scaled", last_x = 50.0 and last_y = 30.5)
 		end
 
+	test_surface_pinch
+			-- A pinch reaches `on_pinch' as a factor, and one-finger moves still arrive.
+			-- (PHONE_GL_VIEW shares this through PHONE_SURFACE_CONTROL; its EGL C keeps it
+			-- out of the model tests.)
+		local
+			l_port: TEST_CONTROL_PORT
+			l_controls: PHONE_CONTROLS
+			l_canvas: PHONE_CANVAS
+		do
+			create l_port.make
+			create l_controls.make (l_port)
+			create l_canvas.make (l_controls)
+			l_canvas.set_on_pinch (agent note_pinch)
+			l_controls.dispatch (control_event (Kind_control_pinched, l_canvas.id, 12_500, 0))
+			assert ("spread", last_pinch = 1.25)
+			l_controls.dispatch (control_event (Kind_control_pinched, l_canvas.id, 8_000, 0))
+			assert ("closed", last_pinch = 0.8)
+			l_canvas.set_on_sweep (agent note_finger)
+			l_controls.dispatch (control_event (Kind_control_swept, l_canvas.id, 40, 20))
+			assert ("finger", last_x = 20.0 and last_y = 10.0)
+		end
+
 	test_repaint_requests_collapse
 			-- However many ask while events wait, one frame is drawn.
 		local
@@ -324,6 +346,114 @@ feature -- Questions and the general route
 			assert ("heard", last_text.same_string ({STRING_32} "onRatingChanged|4.0|true"))
 			l_controls.dispatch (event (Kind_control_failed, l_any.id, 0, "setNope: no such method"))
 			assert ("failure kept", attached l_any.last_failure as al_f and then al_f.has_substring ("setNope"))
+		end
+
+feature -- Navigation
+
+	test_fix_wire
+			-- Seven fields make a fix; empty ones are values Android lacked.
+		local
+			l_fix: PHONE_FIX
+			l_wire: PHONE_FIX_WIRE
+		do
+			create l_wire
+			assert ("full", l_wire.is_wire (({STRING_32} "33.7489954,-84.3879824,320.5,13.41,271.0,4.0,1765800000000").split (',')))
+			assert ("sparse", l_wire.is_wire (({STRING_32} "33.7489954,-84.3879824,,,,,1765800000000").split (',')))
+			assert ("six refused", not l_wire.is_wire (({STRING_32} "33.7,-84.3,,,,").split (',')))
+			assert ("eight: with the boot clock", l_wire.is_wire (({STRING_32} "33.7,-84.3,,,,,1765800000000,123456").split (',')))
+			assert ("eight: boot clock whole", not l_wire.is_wire (({STRING_32} "33.7,-84.3,,,,,1765800000000,1.5").split (',')))
+			create l_fix.make_from_wire (({STRING_32} "33.7,-84.3,,,,,1765800000000,123456").split (','))
+			assert ("boot clock kept", l_fix.has_elapsed and l_fix.elapsed_ms = 123456)
+			assert ("latitude range", not l_wire.is_wire (({STRING_32} "91.0,-84.3,,,,,1").split (',')))
+			assert ("longitude range", not l_wire.is_wire (({STRING_32} "33.7,-181.0,,,,,1").split (',')))
+			assert ("time whole", not l_wire.is_wire (({STRING_32} "33.7,-84.3,,,,,1.5").split (',')))
+			assert ("speed a number", not l_wire.is_wire (({STRING_32} "33.7,-84.3,,fast,,,1").split (',')))
+			create l_fix.make_from_wire (({STRING_32} "33.7489954,-84.3879824,320.5,13.41,271.0,4.0,1765800000000").split (','))
+			assert ("latitude", (l_fix.latitude - 33.7489954).abs < 1.0e-9)
+			assert ("longitude", (l_fix.longitude + 84.3879824).abs < 1.0e-9)
+			assert ("all there", l_fix.has_altitude and l_fix.has_speed and l_fix.has_bearing and l_fix.has_accuracy)
+			assert ("30 miles per hour", (l_fix.speed_in_miles_per_hour - 29.997).abs < 0.01)
+			assert ("time", l_fix.time = 1765800000000)
+			create l_fix.make_from_wire (({STRING_32} "33.7489954,-84.3879824,,,,,1765800000000").split (','))
+			assert ("nothing else", not l_fix.has_altitude and not l_fix.has_speed and not l_fix.has_bearing and not l_fix.has_accuracy)
+		end
+
+	test_location_hears_fix_and_states
+			-- PHONE_LOCATION turns the helper's words into fixes, states and the permission answer.
+		local
+			l_port: TEST_CONTROL_PORT
+			l_controls: PHONE_CONTROLS
+			l_gps: PHONE_LOCATION
+		do
+			create l_port.make
+			create l_controls.make (l_port)
+			create l_gps.make (l_controls)
+			assert ("class sent", attached l_port.last_of (Op_new) as al_o and then al_o.text.same_string ({STRING_32} "io.github.simple_eiffel.eifphone.EifPhoneLocation"))
+			l_gps.ask_permission (agent note_granted)
+			l_controls.dispatch (event (Kind_control_called, l_gps.id, 0, "onLocation|granted|"))
+			assert ("granted", last_granted)
+			l_gps.set_on_state (agent note_state)
+			l_gps.start (1000)
+			assert ("interval sent", attached l_port.last_of (Op_call) as al_o and then al_o.first = 1000 and then al_o.second = Argument_integer)
+			l_controls.dispatch (event (Kind_control_called, l_gps.id, 0, "onLocation|started|"))
+			assert ("state", l_gps.state.same_string ({STRING_32} "started") and last_text.same_string ({STRING_32} "started"))
+			l_controls.dispatch (event (Kind_control_called, l_gps.id, 0, "onLocation|fix|33.7489954,-84.3879824,,13.41,90.0,5.0,1765800000000"))
+			assert ("one fix", l_gps.fix_count = 1)
+			assert ("fix kept", attached l_gps.last_fix as al_f and then al_f.has_speed and then not al_f.has_altitude)
+			l_controls.dispatch (event (Kind_control_called, l_gps.id, 0, "onLocation|fix|999,0,,,,,1"))
+			assert ("bad fix dropped", l_gps.fix_count = 1)
+			l_controls.dispatch (event (Kind_control_called, l_gps.id, 0, "onLocation|off|gps"))
+			assert ("off heard", l_gps.state.same_string ({STRING_32} "off"))
+			l_gps.stop
+			assert ("stopped", not l_gps.is_started)
+		end
+
+	test_links_launch_and_arrival
+			-- PHONE_LINKS splits the launch answer and the links that arrive later.
+		local
+			l_port: TEST_CONTROL_PORT
+			l_controls: PHONE_CONTROLS
+			l_links: PHONE_LINKS
+		do
+			create l_port.make
+			create l_controls.make (l_port)
+			create l_links.make (l_controls)
+			l_links.ask_launch_link (agent note_link)
+			l_controls.dispatch (event (Kind_control_answered, l_links.id, 1, "android.intent.action.NAVIGATE%/0x1D/geo:0,0?q=Googleplex"))
+			assert ("action", last_action.same_string (l_links.Action_navigate))
+			assert ("link", last_text.same_string ({STRING_32} "geo:0,0?q=Googleplex"))
+			l_links.ask_launch_link (agent note_link)
+			l_controls.dispatch (event (Kind_control_answered, l_links.id, 2, ""))
+			assert ("icon start", last_action.is_empty and last_text.is_empty)
+			l_links.set_on_link (agent note_link)
+			l_controls.dispatch (event (Kind_control_called, l_links.id, 0, "onLink|android.intent.action.VIEW|geo:33.7,-84.3?q=a|b"))
+			assert ("later link", last_action.same_string (l_links.Action_view) and last_text.same_string ({STRING_32} "geo:33.7,-84.3?q=a|b"))
+			assert ("counted", l_links.link_count = 1)
+		end
+
+feature {NONE} -- Navigation helpers
+
+	last_granted: BOOLEAN
+
+	last_action: STRING_32
+		attribute
+			create Result.make_empty
+		end
+
+	note_granted (a_granted: BOOLEAN)
+		do
+			last_granted := a_granted
+		end
+
+	note_state (a_state, a_detail: READABLE_STRING_32)
+		do
+			last_text := a_state.to_string_32
+		end
+
+	note_link (a_action, a_link: READABLE_STRING_32)
+		do
+			last_action := a_action.to_string_32
+			last_text := a_link.to_string_32
 		end
 
 feature -- Padding
@@ -472,6 +602,13 @@ feature {NONE} -- Helpers
 			last_width := a_width
 			last_height := a_height
 		end
+
+	note_pinch (a_factor: REAL_64)
+		do
+			last_pinch := a_factor
+		end
+
+	last_pinch: REAL_64
 
 	note_finger (a_x, a_y: REAL_64)
 		do
