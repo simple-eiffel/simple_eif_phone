@@ -25,15 +25,15 @@ feature -- Queries
 		end
 
 	is_wire (a_fields: LIST [READABLE_STRING_32]): BOOLEAN
-			-- Are `a_fields' the seven fields of a fix?
+			-- Are `a_fields' the fields of a fix: seven, or eight with the boot-clock time?
 		do
-			Result := a_fields.count = Field_count
+			Result := (a_fields.count = Field_count or (a_fields.count = Field_count + 1 and then a_fields.i_th (Field_count + 1).is_integer_64))
 				and then a_fields.i_th (1).is_double and then is_latitude (a_fields.i_th (1).to_double)
 				and then a_fields.i_th (2).is_double and then is_longitude (a_fields.i_th (2).to_double)
 				and then across 3 |..| 6 as ic all a_fields.i_th (ic).is_empty or else a_fields.i_th (ic).is_double end
 				and then a_fields.i_th (7).is_integer_64
 		ensure
-			seven: Result implies a_fields.count = Field_count
+			seven_or_eight: Result implies (a_fields.count = Field_count or a_fields.count = Field_count + 1)
 		end
 
 feature -- Constants

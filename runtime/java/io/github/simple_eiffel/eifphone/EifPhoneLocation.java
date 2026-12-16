@@ -104,7 +104,8 @@ public class EifPhoneLocation extends View {
 			+ "," + (l.hasSpeed() ? String.format(Locale.ROOT, "%.2f", l.getSpeed()) : "")
 			+ "," + (l.hasBearing() ? String.format(Locale.ROOT, "%.1f", l.getBearing()) : "")
 			+ "," + (l.hasAccuracy() ? String.format(Locale.ROOT, "%.1f", l.getAccuracy()) : "")
-			+ "," + l.getTime();
+			+ "," + l.getTime()
+			+ "," + (l.getElapsedRealtimeNanos() / 1000000L);
 	}
 
 	/** Called by the activity with Android's answer. */

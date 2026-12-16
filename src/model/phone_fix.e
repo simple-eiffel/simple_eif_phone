@@ -56,6 +56,10 @@ feature {NONE} -- Initialization
 				has_accuracy := True
 			end
 			time := a_fields.i_th (7).to_integer_64
+			if a_fields.count >= 8 then
+				elapsed_ms := a_fields.i_th (8).to_integer_64
+				has_elapsed := elapsed_ms > 0
+			end
 		ensure
 			altitude_iff_given: has_altitude = not a_fields.i_th (3).is_empty
 			speed_iff_given: has_speed = not a_fields.i_th (4).is_empty
@@ -84,7 +88,13 @@ feature -- Access
 			-- Meters, if `has_accuracy'.
 
 	time: INTEGER_64
-			-- Milliseconds since 1970-01-01 UTC.
+			-- Milliseconds since 1970-01-01 UTC, by the GPS's clock (not the phone's).
+
+	elapsed_ms: INTEGER_64
+			-- When the fix was made, on the phone's boot clock (Android's elapsedRealtime,
+			-- CLOCK_BOOTTIME), if `has_elapsed': the way to tell how old a fix is.
+
+	has_elapsed: BOOLEAN
 
 	speed_in_miles_per_hour: REAL_64
 			-- `speed', in miles per hour.
