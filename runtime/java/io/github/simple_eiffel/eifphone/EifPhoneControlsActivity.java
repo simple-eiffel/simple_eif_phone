@@ -164,6 +164,7 @@ public class EifPhoneControlsActivity extends EifPhoneActivity {
 		super.onRequestPermissionsResult(code, permissions, results);
 		EifPhoneRecorder.permissionResult(code, permissions, results);
 		EifPhoneLocation.permissionResult(code, permissions, results);
+		EifPhoneSensors.permissionResult(code, permissions, results);
 	}
 
 	/** A link that came while the app ran (the manifest makes it singleTask). */
