@@ -28,6 +28,7 @@ public class EifPhoneField extends FrameLayout {
 		void onChanged(String text);
 		void onAction();
 		void onLeft();
+		void onEntered();
 	}
 
 	private static final float REST_SP = 16f;
@@ -81,7 +82,9 @@ public class EifPhoneField extends FrameLayout {
 			settle();
 			box.setHint(focused ? placeholder : "");
 			invalidate();
-			if (!focused && listener != null) listener.onLeft();
+			if (listener != null) {
+				if (focused) listener.onEntered(); else listener.onLeft();
+			}
 		});
 	}
 

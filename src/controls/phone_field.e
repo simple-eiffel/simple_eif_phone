@@ -46,6 +46,9 @@ feature -- Access
 	on_left: detachable PROCEDURE [TUPLE]
 			-- Told when the field loses the focus.
 
+	on_entered: detachable PROCEDURE [TUPLE]
+			-- Told when the field takes the focus: tapped, or `enter'.
+
 feature -- Constants
 
 	Action_go: INTEGER = 2
@@ -112,6 +115,13 @@ feature -- Element change
 			set: on_left = a_action
 		end
 
+	set_on_entered (a_action: PROCEDURE [TUPLE])
+		do
+			on_entered := a_action
+		ensure
+			set: on_entered = a_action
+		end
+
 	enter
 			-- Take the focus and bring up the keyboard.
 		do
@@ -127,7 +137,7 @@ feature -- Element change
 feature {NONE} -- Implementation
 
 	heard (a_words: READABLE_STRING_32)
-			-- "onChanged|text", "onAction" or "onLeft".
+			-- "onChanged|text", "onAction", "onLeft" or "onEntered".
 		local
 			l_bar: INTEGER
 		do
@@ -145,8 +155,14 @@ feature {NONE} -- Implementation
 				if attached on_action as al_action then
 					al_action.call ([])
 				end
-			elseif attached on_left as al_action then
-				al_action.call ([])
+			elseif a_words.starts_with ({STRING_32} "onLeft") then
+				if attached on_left as al_action then
+					al_action.call ([])
+				end
+			elseif a_words.starts_with ({STRING_32} "onEntered") then
+				if attached on_entered as al_action then
+					al_action.call ([])
+				end
 			end
 		end
 
