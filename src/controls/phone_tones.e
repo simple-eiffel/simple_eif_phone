@@ -3,12 +3,15 @@ note
 		Short tones made on the phone, never a voice: an app's chimes for "a turn is
 		coming", "new route", "arrived". A pattern is notes "hertz:milliseconds" split
 		by commas (hertz 0 is a rest), each a soft bell: quick attack, fading tail.
+		A note may say how loud it is, 1 to 100 (full when left out): "880:300:35"
+		sounds at about a third, as the faint return after a ping.
 		They play on the navigation-guidance stream, panned left or right, and other
 		audio ducks while they sound. Patterns queue: one ends before the next starts.
 		Make one and keep it.
 
 			create tones.make (phone.controls)
 			tones.play ("659:120,880:260", -60)   -- two notes, toward the left
+			tones.play ("1100:400:80,1100:500:30", 60)   -- a ping, then its faint return, right
 	]"
 	author: "Larry Rix"
 
@@ -33,8 +36,9 @@ feature {NONE} -- Initialization
 feature -- Status report
 
 	is_valid_pattern (a_pattern: READABLE_STRING_8): BOOLEAN
-			-- Is `a_pattern' one or more "hertz:milliseconds" notes split by commas,
-			-- hertz 0 (a rest) to 8000, milliseconds 1 to 5000?
+			-- Is `a_pattern' one or more "hertz:milliseconds" or "hertz:milliseconds:loudness"
+			-- notes split by commas, hertz 0 (a rest) to 8000, milliseconds 1 to 5000,
+			-- loudness 1 to 100?
 		local
 			l_notes, l_parts: LIST [STRING_8]
 		do
@@ -47,9 +51,11 @@ feature -- Status report
 					not Result or l_notes.after
 				loop
 					l_parts := l_notes.item.split (':')
-					Result := l_parts.count = 2 and then l_parts [1].is_integer and then l_parts [2].is_integer
+					Result := (l_parts.count = 2 or l_parts.count = 3) and then l_parts [1].is_integer and then l_parts [2].is_integer
 						and then l_parts [1].to_integer >= 0 and then l_parts [1].to_integer <= 8000
 						and then l_parts [2].to_integer >= 1 and then l_parts [2].to_integer <= 5000
+						and then (l_parts.count = 2 or else (l_parts [3].is_integer
+							and then l_parts [3].to_integer >= 1 and then l_parts [3].to_integer <= 100))
 					l_notes.forth
 				end
 			end

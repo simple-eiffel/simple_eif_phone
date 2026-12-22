@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **A loudness for each tone:** a `PHONE_TONES` note may end in a loudness, 1 to 100 ("1100:400:80,1100:500:30": a ping, then its faint return); notes without one play at full, as before.
 - **`PHONE_SENSORS`:** steps, the way the phone faces (by the compass, and by the gyroscope alone, with the raw rotation), and the air pressure, for walking where GPS is weak. `keep_running` keeps the app, its GPS and sensors running with the screen off (a foreground service of type location, with a notice) until `let_go`. Needs `sensors = true` under `[android]`, which needs `controls = true`; it asks for activity recognition (the step detector) and notifications.
 - **`PHONE_RECORDER`:** records the microphone to a 16 kHz mono WAV file, with the screen locked if need be. It asks for the microphone, and Android shows a notification while it records. Needs `recorder = true` under `[android]`, which needs `controls = true`. The file stays readable if the app is killed, losing at most the last 10 seconds.
 
