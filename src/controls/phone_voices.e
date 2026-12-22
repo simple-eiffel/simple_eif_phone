@@ -30,7 +30,8 @@ feature -- Access
 
 	on_voice: detachable PROCEDURE [TUPLE [kind: READABLE_STRING_32; detail: READABLE_STRING_32]]
 			-- Told "done" with a stretch's id, "missing" with one no voice can read,
-			-- "lost" when other audio takes over, "report" with what `ask_report' asked.
+			-- "lost" when other audio takes over, "report" with what `ask_report' asked,
+			-- "voices" with what `list_voices' asked.
 
 feature -- Element change
 
@@ -47,6 +48,20 @@ feature -- Element change
 			positive: a_rate > 0
 		do
 			call_integer ("setRate", (a_rate * 100).rounded)
+		end
+
+	set_guidance (a_on: BOOLEAN)
+			-- Speak as navigation guidance if `a_on', other sound dipping under it while it
+			-- speaks (between `take_audio' True and False); as media otherwise.
+		do
+			call_boolean ("setGuidance", a_on)
+		end
+
+	use_voice (a_name: READABLE_STRING_32)
+			-- Speak with the voice named `a_name' wherever its language is asked for; empty,
+			-- the voice is chosen by language as before.
+		do
+			call_text ("useVoice", a_name)
 		end
 
 feature -- Speaking
@@ -79,6 +94,13 @@ feature -- Speaking
 			-- Ask for the phone's audio, or give it back.
 		do
 			call_boolean ("requestFocus", a_on)
+		end
+
+	list_voices (a_language: READABLE_STRING_8)
+			-- Ask for the installed voices of `a_language' ("en"), told as "voices": one a line,
+			-- the engine's name, the voice's name and its country, split by tabs.
+		do
+			call_text ("listVoices", a_language.to_string_32)
 		end
 
 	ask_report (a_wire: READABLE_STRING_32)

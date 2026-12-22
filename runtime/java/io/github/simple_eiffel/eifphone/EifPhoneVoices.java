@@ -59,13 +59,14 @@ public class EifPhoneVoices extends View {
 	}
 
 	private final Handler main = new Handler(Looper.getMainLooper());
-	private final AudioAttributes attributes = new AudioAttributes.Builder()
+	private AudioAttributes attributes = new AudioAttributes.Builder()
 		.setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
 	private final List<Engine> engines = new ArrayList<>();
 	private final List<Runnable> waiting = new ArrayList<>();
 	private final Map<String, Target> targets = new HashMap<>();
 	private final AudioManager audio;
-	private final AudioFocusRequest focus;
+	private AudioFocusRequest focus;
+	private String chosen = "";
 	private int enginesState;
 	private int started;
 	private int pending;
@@ -96,13 +97,48 @@ public class EifPhoneVoices extends View {
 				}
 			});
 		}
-		focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+		focus = focusFor(AudioManager.AUDIOFOCUS_GAIN);
+	}
+
+	private AudioFocusRequest focusFor(int gain) {
+		return new AudioFocusRequest.Builder(gain)
 			.setAudioAttributes(attributes)
 			.setOnAudioFocusChangeListener(change -> {
 				if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
 					main.post(() -> tell("lost", ""));
 				}
 			}).build();
+	}
+
+	/** Speak as navigation guidance, other sound dipping under it while it speaks, when on; as media otherwise. */
+	public void setGuidance(boolean on) {
+		attributes = new AudioAttributes.Builder()
+			.setUsage(on ? AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE : AudioAttributes.USAGE_MEDIA)
+			.setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+		focus = focusFor(on ? AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK : AudioManager.AUDIOFOCUS_GAIN);
+		for (Engine e : engines) e.tts.setAudioAttributes(attributes);
+	}
+
+	/** Tell "voices": each installed voice of `language' as engine, name and country split by tabs, one a line. */
+	public void listVoices(final String language) {
+		withEngines(() -> {
+			StringBuilder out = new StringBuilder();
+			for (Engine e : engines) {
+				for (Voice v : e.voices) {
+					if (v.getLocale().getLanguage().equals(language)) {
+						if (out.length() > 0) out.append('\n');
+						out.append(e.label).append('\t').append(v.getName()).append('\t').append(v.getLocale().getCountry());
+					}
+				}
+			}
+			tell("voices", out.toString());
+		});
+	}
+
+	/** Speak with the voice named `name' wherever its language is asked for; empty: chosen by language. */
+	public void useVoice(String name) {
+		chosen = name;
+		targets.clear();
 	}
 
 	public void setOnVoiceListener(OnVoiceListener l) {
@@ -310,6 +346,13 @@ public class EifPhoneVoices extends View {
 
 	private Target find(String codes, String country) {
 		String[] list = codes.split(",");
+		if (!chosen.isEmpty()) {
+			for (Engine e : engines) {
+				for (Voice v : e.voices) {
+					if (v.getName().equals(chosen) && has(list, v.getLocale().getLanguage())) return new Target(e, v, v.getLocale());
+				}
+			}
+		}
 		Locale device = Locale.getDefault();
 		String wanted = list[0].equals("en") && device.getLanguage().equals("en") ? device.getCountry() : country;
 		for (Engine e : engines) {
