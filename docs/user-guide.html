@@ -121,6 +121,7 @@ target_sdk = 36
 java_helper = false
 # orientation = &quot;portrait&quot;   # or &quot;landscape&quot;; leave it out to follow the phone
 # recorder = true               # the microphone; needs controls = true
+# sensors = true                # steps, heading, pressure, running with the screen off; needs controls = true
 
 # [signing] omitted = the shared debug key (its password is public by design).
 # debug_keystore = &quot;keys/debug.jks&quot;   # alone: keeps a project&#x27;s debug key elsewhere
@@ -172,6 +173,17 @@ recorder.ask_permission (agent on_answer)   -- hears True or False
 recorder.start (path, agent on_change)      -- hears "recording", then "stopped" or "failed"
 recorder.stop</code></pre>
                 <p>Long work on the result belongs on a thread of its own. Android may reject a start made while the app is in the background, so start a recording from a tap.</p>
+            </section>
+            <section id="sensors">
+                <h2>Steps, heading and pressure</h2>
+                <p>Set <code>sensors = true</code> and <code>controls = true</code> in <code>eifphone.toml</code>. <code>PHONE_SENSORS</code> tells each step, the way the phone faces (the top of the phone when it lies flat, its back when it stands up) by the compass and by the gyroscope alone, and the air pressure. Floors are about 0.4 hectopascals apart. Times are milliseconds on the boot clock, the same clock as a fix&#x27;s <code>elapsed_ms</code>.</p>
+                <pre><code>create sensors.make (phone.controls)
+sensors.set_on_reading (agent on_reading)  -- hears (kind, detail)
+sensors.ask_permission                     -- &quot;granted&quot; or &quot;denied&quot;
+sensors.start                              -- &quot;step&quot;, &quot;heading&quot;, &quot;game&quot;, &quot;pressure&quot;
+sensors.keep_running (&quot;Recording your walk&quot;)  -- on with the screen off
+sensors.let_go</code></pre>
+                <p>A heading&#x27;s detail is <code>time|degrees|accuracy|x|y|z|w</code>; a game heading&#x27;s is <code>time|degrees|x|y|z|w</code>, from where the gyroscope started; a pressure&#x27;s is <code>time|hectopascals</code>. <code>keep_running</code> starts a foreground service of type location, so Android shows a notice while it runs; GPS keeps coming with the screen off.</p>
             </section>
             <section id="contracts">
                 <h2>Contracts and speed</h2>

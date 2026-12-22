@@ -167,6 +167,14 @@ feature -- Stages
 				"android.permission.FOREGROUND_SERVICE_MICROPHONE", "android.permission.POST_NOTIFICATIONS">>
 		end
 
+	Sensors_permissions: ARRAY [STRING_8]
+			-- What `sensors = true' asks Android for.
+		once
+			Result := <<"android.permission.ACTIVITY_RECOGNITION", "android.permission.FOREGROUND_SERVICE",
+				"android.permission.FOREGROUND_SERVICE_LOCATION", "android.permission.POST_NOTIFICATIONS",
+				"android.permission.WAKE_LOCK">>
+		end
+
 	Stage_generate_c: STRING_8 = "generate_c"
 	Stage_compile: STRING_8 = "compile"
 			-- Followed by " <abi>" in a result name.
@@ -233,6 +241,13 @@ feature -- Manifest
 					Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
 				end
 			end
+			if project.uses_sensors then
+				across Sensors_permissions as ic loop
+					if not (project.uses_recorder and then across Recorder_permissions as r some r.same_string (ic) end) then
+						Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
+					end
+				end
+			end
 			if project.uses_location then
 				across Location_permissions as ic loop
 					Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
@@ -290,6 +305,12 @@ feature -- Manifest
 				Result.append ({STRING_32} "            android:name=%"io.github.simple_eiffel.eifphone.EifPhoneRecordingService%"%N")
 				Result.append ({STRING_32} "            android:exported=%"false%"%N")
 				Result.append ({STRING_32} "            android:foregroundServiceType=%"microphone%"/>%N")
+			end
+			if project.uses_sensors then
+				Result.append ({STRING_32} "        <service%N")
+				Result.append ({STRING_32} "            android:name=%"io.github.simple_eiffel.eifphone.EifPhoneKeepService%"%N")
+				Result.append ({STRING_32} "            android:exported=%"false%"%N")
+				Result.append ({STRING_32} "            android:foregroundServiceType=%"location%"/>%N")
 			end
 			Result.append ({STRING_32} "    </application>%N")
 			Result.append ({STRING_32} "</manifest>%N")
