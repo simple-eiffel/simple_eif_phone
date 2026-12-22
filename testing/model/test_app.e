@@ -99,6 +99,7 @@ feature {NONE} -- Test Runners
 			run_test (agent l_controls.test_padding_is_ordered, "test_padding_is_ordered")
 			run_test (agent l_controls.test_discard, "test_discard")
 			run_test (agent l_controls.test_back, "test_back")
+			run_test (agent l_controls.test_tone_patterns, "test_tone_patterns")
 			create l_consumer
 			run_test (agent l_consumer.test_scoop_compatibility, "test_scoop_compatibility")
 		end

@@ -531,6 +531,27 @@ feature -- Finishing with controls
 			assert ("a late event harms nothing", l_controls.count = 0)
 		end
 
+	test_tone_patterns
+			-- Notes are "hertz:milliseconds", or with a loudness 1 to 100 after.
+		local
+			l_port: TEST_CONTROL_PORT
+			l_controls: PHONE_CONTROLS
+			l_tones: PHONE_TONES
+		do
+			create l_port.make
+			create l_controls.make (l_port)
+			create l_tones.make (l_controls)
+			assert ("two notes", l_tones.is_valid_pattern ("659:120,880:260"))
+			assert ("a rest", l_tones.is_valid_pattern ("880:100,0:50,880:100"))
+			assert ("a ping and its faint return", l_tones.is_valid_pattern ("1100:400:80,1100:500:30"))
+			assert ("loudness 1 and 100", l_tones.is_valid_pattern ("440:10:1,440:10:100"))
+			assert ("silent is no loudness", not l_tones.is_valid_pattern ("440:10:0"))
+			assert ("past full", not l_tones.is_valid_pattern ("440:10:101"))
+			assert ("four parts", not l_tones.is_valid_pattern ("440:10:50:1"))
+			assert ("a word", not l_tones.is_valid_pattern ("440:10:loud"))
+			assert ("nothing", not l_tones.is_valid_pattern (""))
+		end
+
 	test_back
 		local
 			l_port: TEST_CONTROL_PORT

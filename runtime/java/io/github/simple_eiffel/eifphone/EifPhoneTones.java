@@ -50,18 +50,20 @@ public class EifPhoneTones extends View {
 		if (samples.length > 0) player.execute(() -> sound(samples));
 	}
 
-	/** Stereo samples, interleaved: each note a sine with a little second harmonic, 6 ms attack, falling away. */
+	/** Stereo samples, interleaved: each note a sine with a little second harmonic, 6 ms attack, falling away, at its loudness (1 to 100, full if not given). */
 	private static short[] render(String pattern, int pan) {
 		String[] notes = pattern.split(",");
 		int total = 0;
 		int[] hertz = new int[notes.length];
 		int[] count = new int[notes.length];
+		int[] loud = new int[notes.length];
 		for (int i = 0; i < notes.length; i++) {
 			String[] parts = notes[i].split(":");
-			if (parts.length != 2) return new short[0];
+			if (parts.length != 2 && parts.length != 3) return new short[0];
 			try {
 				hertz[i] = Integer.parseInt(parts[0].trim());
 				count[i] = RATE * Integer.parseInt(parts[1].trim()) / 1000;
+				loud[i] = parts.length == 3 ? Math.max(1, Math.min(100, Integer.parseInt(parts[2].trim()))) : 100;
 			} catch (NumberFormatException x) {
 				return new short[0];
 			}
@@ -82,7 +84,7 @@ public class EifPhoneTones extends View {
 					double rise = k < attack ? (double) k / attack : 1.0;
 					double fall = Math.exp(-3.0 * k / count[i]);
 					double w = 2 * Math.PI * hertz[i] * t;
-					v = 0.45 * rise * fall * (Math.sin(w) + 0.25 * Math.sin(2 * w));
+					v = 0.45 * loud[i] / 100.0 * rise * fall * (Math.sin(w) + 0.25 * Math.sin(2 * w));
 				}
 				out[2 * at] = (short) Math.round(v * left * Short.MAX_VALUE);
 				out[2 * at + 1] = (short) Math.round(v * right * Short.MAX_VALUE);
