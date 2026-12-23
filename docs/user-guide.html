@@ -121,6 +121,7 @@ target_sdk = 36
 java_helper = false
 # orientation = &quot;portrait&quot;   # or &quot;landscape&quot;; leave it out to follow the phone
 # recorder = true               # the microphone; needs controls = true
+# listening = true              # speech to text on the phone itself; needs controls = true
 # sensors = true                # steps, heading, pressure, running with the screen off; needs controls = true
 
 # [signing] omitted = the shared debug key (its password is public by design).
@@ -173,6 +174,14 @@ recorder.ask_permission (agent on_answer)   -- hears True or False
 recorder.start (path, agent on_change)      -- hears "recording", then "stopped" or "failed"
 recorder.stop</code></pre>
                 <p>Long work on the result belongs on a thread of its own. Android may reject a start made while the app is in the background, so start a recording from a tap.</p>
+            </section>
+            <section id="listening">
+                <h2>Speech to text</h2>
+                <p>Set <code>listening = true</code> and <code>controls = true</code> in <code>eifphone.toml</code>. <code>PHONE_LISTENER</code> uses the recognizer on the phone itself (Android 12 or later): it needs no internet, and the sound never leaves the phone.</p>
+                <pre><code>create listener.make (phone.controls)
+listener.ask_permission (agent on_answer)     -- hears True or False
+listener.start (&quot;en-US&quot;, agent on_heard)      -- hears &quot;listening&quot;, &quot;partial&quot;, then &quot;heard&quot; or &quot;failed&quot;</code></pre>
+                <p>&quot;heard&quot; brings up to five readings, the likeliest first, with a <code>|</code> between them.</p>
             </section>
             <section id="sensors">
                 <h2>Steps, heading and pressure</h2>

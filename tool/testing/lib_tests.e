@@ -186,6 +186,26 @@ feature -- Project
 			assert ("kept", p.uses_recorder)
 		end
 
+	test_project_listening_needs_controls
+			-- listening is off by default, needs controls, and is kept when valid.
+		local
+			p: EIFPHONE_PROJECT
+			l_toml: STRING
+		do
+			create p.make
+			p.load (project_folder ("nolistening", Good_toml))
+			assert ("off by default", p.is_valid and not p.uses_listening)
+			l_toml := Good_toml.twin
+			l_toml.replace_substring_all ("min_sdk = 26", "min_sdk = 26%Nlistening = true")
+			p.load (project_folder ("listeningalone", l_toml))
+			assert ("invalid alone", not p.is_valid)
+			assert ("named", p.errors.first.starts_with ({STRING_32} "eifphone.toml: [android] listening"))
+			l_toml := Good_toml.twin
+			l_toml.replace_substring_all ("min_sdk = 26", "min_sdk = 26%Ncontrols = true%Nlistening = true")
+			p.load (project_folder ("listening", l_toml))
+			assert ("kept", p.is_valid and p.uses_listening)
+		end
+
 	test_project_navigation_keys
 			-- location, gl, navigation and links are off by default, need controls,
 			-- and are kept when valid. A link scheme must be lower case and listed once.

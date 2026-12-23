@@ -163,6 +163,7 @@ public class EifPhoneControlsActivity extends EifPhoneActivity {
 	public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
 		super.onRequestPermissionsResult(code, permissions, results);
 		EifPhoneRecorder.permissionResult(code, permissions, results);
+		EifPhoneListener.permissionResult(code, permissions, results);
 		EifPhoneLocation.permissionResult(code, permissions, results);
 		EifPhoneSensors.permissionResult(code, permissions, results);
 	}

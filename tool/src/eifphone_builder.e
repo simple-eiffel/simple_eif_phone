@@ -241,6 +241,9 @@ feature -- Manifest
 					Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
 				end
 			end
+			if project.uses_listening and not project.uses_recorder then
+				Result.append ({STRING_32} "    <uses-permission android:name=%"android.permission.RECORD_AUDIO%"/>%N")
+			end
 			if project.uses_sensors then
 				across Sensors_permissions as ic loop
 					if not (project.uses_recorder and then across Recorder_permissions as r some r.same_string (ic) end) then
@@ -259,6 +262,9 @@ feature -- Manifest
 			if project.uses_java_helper then
 					-- Android 11 on: the speech engine stays hidden from an app that does not ask.
 				Result.append ({STRING_32} "    <queries>%N        <intent>%N            <action android:name=%"android.intent.action.TTS_SERVICE%"/>%N        </intent>%N    </queries>%N")
+			end
+			if project.uses_listening then
+				Result.append ({STRING_32} "    <queries>%N        <intent>%N            <action android:name=%"android.speech.RecognitionService%"/>%N        </intent>%N    </queries>%N")
 			end
 			Result.append ({STRING_32} "    <application%N")
 			Result.append ({STRING_32} "        android:label=%"" + manifest_value (project.label) + {STRING_32} "%"%N")
