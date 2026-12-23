@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **`PHONE_LISTENER`:** turns speech into text with the phone's own recognizer (Android 12 or later); the sound never leaves the phone. Needs `listening = true` under `[android]`, which needs `controls = true`.
 - **`PHONE_SAMPLES`:** short recorded sounds from the app's assets that ring over one another, each with its pan, loudness, speed and delay; `soften` lowers them for a voice.
 - **A loudness for each tone:** a `PHONE_TONES` note may end in a loudness, 1 to 100 ("1100:400:80,1100:500:30": a ping, then its faint return); notes without one play at full, as before.
 - **`PHONE_SENSORS`:** steps, the way the phone faces (by the compass, and by the gyroscope alone, with the raw rotation), and the air pressure, for walking where GPS is weak. `keep_running` keeps the app, its GPS and sensors running with the screen off (a foreground service of type location, with a notice) until `let_go`. Needs `sensors = true` under `[android]`, which needs `controls = true`; it asks for activity recognition (the step detector) and notifications.

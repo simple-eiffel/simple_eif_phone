@@ -127,6 +127,8 @@ feature -- Access: [android]
 			-- Does the app use Android's own controls? Brings the Java helper with it.
 	uses_recorder: BOOLEAN
 			-- Does the app record the microphone? Brings the permissions and the service.
+	uses_listening: BOOLEAN
+			-- Does the app turn speech into text? Brings the microphone permission (PHONE_LISTENER).
 	uses_sensors: BOOLEAN
 			-- Does the app read steps, heading and pressure, and keep running with the screen
 			-- off? Brings the permissions and the service (PHONE_SENSORS).
@@ -324,6 +326,7 @@ feature {NONE} -- Reading tables
 			uses_java_helper := False
 			uses_controls := False
 			uses_recorder := False
+			uses_listening := False
 			uses_sensors := False
 			uses_location := False
 			uses_gl := False
@@ -419,6 +422,10 @@ feature {NONE} -- Reading tables
 				uses_recorder := flag (al_t, "android", "recorder")
 				if uses_recorder and not uses_controls then
 					add_error ("android", {STRING_32} "recorder needs controls = true")
+				end
+				uses_listening := flag (al_t, "android", "listening")
+				if uses_listening and not uses_controls then
+					add_error ("android", {STRING_32} "listening needs controls = true")
 				end
 				uses_sensors := flag (al_t, "android", "sensors")
 				if uses_sensors and not uses_controls then

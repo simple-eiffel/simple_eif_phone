@@ -275,6 +275,22 @@ feature -- Build (AC-2, AC-4, FR-008, FR-011)
 			assert ("microphone service", l_manifest.has_substring ("android:foregroundServiceType=%"microphone%""))
 		end
 
+	test_listening_app
+			-- listening = true brings the microphone permission, once, and lets the app see the recognizer.
+		local
+			d: PATH
+			l_manifest: STRING
+		do
+			d := new_project ("listeningapp")
+			toml_replace (d, "java_helper = false", "controls = true%Nlistening = true")
+			run_tool ({STRING_32} "build " + text_of (d))
+			assert ("built: " + last_text, last_exit = 0)
+			l_manifest := read_text (d.extended ("build").extended ("AndroidManifest.xml"))
+			assert ("microphone", l_manifest.has_substring ("android.permission.RECORD_AUDIO"))
+			assert ("recognizer seen", l_manifest.has_substring ("android.speech.RecognitionService"))
+			assert ("no service", not l_manifest.has_substring ("EifPhoneRecordingService"))
+		end
+
 	test_navigation_app
 			-- location, gl, navigation and links reach the manifest, and EGL and GLESv3 link.
 		local
