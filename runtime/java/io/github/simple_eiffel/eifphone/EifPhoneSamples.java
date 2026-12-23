@@ -10,7 +10,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 
@@ -51,8 +54,20 @@ public class EifPhoneSamples extends View {
 		try (AssetFileDescriptor d = getContext().getAssets().openFd(f[1])) {
 			ids.put(f[0], pool.load(d, 1));
 		} catch (IOException x) {
-			android.util.Log.w("eifphone", "sample not loaded: " + f[1]);
+			loadCopy(f[0], f[1]);	// packed compressed: it has no place of its own in the package
 		}
+	}
+
+	private void loadCopy(String name, String path) {
+		File copy = new File(getContext().getCacheDir(), "sample_" + path.replace('/', '_'));
+		try (InputStream in = getContext().getAssets().open(path); FileOutputStream out = new FileOutputStream(copy)) {
+			byte[] b = new byte[8192];
+			for (int n = in.read(b); n > 0; n = in.read(b)) out.write(b, 0, n);
+		} catch (IOException x) {
+			android.util.Log.w("eifphone", "sample not loaded: " + path);
+			return;
+		}
+		ids.put(name, pool.load(copy.getPath(), 1));
 	}
 
 	/** `wire' is "name|pan|loudness|rate percent|delay in milliseconds". */
