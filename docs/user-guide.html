@@ -192,6 +192,7 @@ web.fetch (&quot;https://example.org/data.json&quot;, &quot;&quot;, path, agent 
 web.send_part (url, &quot;X-Key: abc&quot;, log_path, 4096, 1000, agent on_sent)  -- 1000 bytes, from byte 4096
 web.cancel</code></pre>
                 <p>Each action hears a status and a detail, exactly once. From 200 to 299 it is done: the detail is the file&#x27;s size, or what the server said to a send. Any other number is the server&#x27;s refusal. 0 means no answer, and the detail says why: <code>offline</code>, <code>timeout</code>, <code>secure</code>, <code>address</code>, <code>header</code>, <code>file</code>, <code>large</code>, <code>canceled</code> or <code>error</code>. A fetched file appears only when it is whole. A redirect is told as its status and not followed, so what a header holds stays with the server you named.</p>
+                <p>For a server of your own, <code>web.trust_only (&quot;10.0.0.5&quot;, certificate_path)</code> takes the certificate in that PEM file, and no other, from that host. It must still name the host and be in date.</p>
             </section>
             <section id="pictures">
                 <h2>Pictures as textures</h2>

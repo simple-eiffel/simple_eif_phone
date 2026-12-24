@@ -7,6 +7,7 @@ import android.view.View;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,15 +19,22 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.cert.CertificateFactory;
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManagerFactory;
 
 /**
  * Gets files over HTTPS and posts parts of files, on threads of its own. Never shown.
@@ -52,6 +60,8 @@ public class EifPhoneWeb extends View {
 		return t;
 	});
 	private final Set<HttpsURLConnection> open = Collections.newSetFromMap(new ConcurrentHashMap<>());
+	private final Map<String, String> only = new ConcurrentHashMap<>();	// host: its one certificate's file
+	private final Map<String, SSLSocketFactory> factories = new ConcurrentHashMap<>();	// by that file
 	private volatile int era;	// raised by cancelAll: a request of an earlier one gives up
 	private OnWebListener listener;
 
@@ -71,6 +81,33 @@ public class EifPhoneWeb extends View {
 		threads.execute(() -> work(f, request, mine));
 	}
 
+	/** `wire' is a host, then the file of the one certificate to take from it. */
+	public void trustOnly(String wire) {
+		String[] f = wire.split("\n", 2);
+		factories.remove(f[1]);
+		only.put(f[0].toLowerCase(Locale.ROOT), f[1]);
+	}
+
+	/** Trusts the certificate in `path' alone; the host's name is still checked against it. */
+	private SSLSocketFactory factoryFor(String path) throws Refusal {
+		SSLSocketFactory known = factories.get(path);
+		if (known != null) return known;
+		try (InputStream in = new FileInputStream(path)) {
+			KeyStore store = KeyStore.getInstance(KeyStore.getDefaultType());
+			store.load(null, null);
+			store.setCertificateEntry("only", CertificateFactory.getInstance("X.509").generateCertificate(in));
+			TrustManagerFactory trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+			trust.init(store);
+			SSLContext context = SSLContext.getInstance("TLS");
+			context.init(null, trust.getTrustManagers(), null);
+			known = context.getSocketFactory();
+			factories.put(path, known);
+			return known;
+		} catch (IOException | GeneralSecurityException x) {
+			throw new Refusal("secure");
+		}
+	}
+
 	/** Give up on all that was asked before now. */
 	public void cancelAll() {
 		era++;
@@ -86,6 +123,8 @@ public class EifPhoneWeb extends View {
 			if (!f[2].startsWith("https://")) throw new Refusal("address");
 			if (f[3].isEmpty()) throw new Refusal("file");
 			c = (HttpsURLConnection) new URL(f[2]).openConnection();
+			String certificate = only.get(c.getURL().getHost().toLowerCase(Locale.ROOT));
+			if (certificate != null) c.setSSLSocketFactory(factoryFor(certificate));
 			c.setConnectTimeout(CONNECT_MS);
 			c.setReadTimeout(READ_MS);
 			c.setInstanceFollowRedirects(false);

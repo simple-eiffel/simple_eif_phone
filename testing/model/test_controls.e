@@ -603,10 +603,12 @@ feature -- Web
 	test_web_refuses_bad_input
 			-- Only https, no blanks or new lines in an address, and whole header lines.
 		local
+			l_port: TEST_CONTROL_PORT
 			l_controls: PHONE_CONTROLS
 			l_web: PHONE_WEB
 		do
-			create l_controls.make (create {TEST_CONTROL_PORT}.make)
+			create l_port.make
+			create l_controls.make (l_port)
 			create l_web.make (l_controls)
 			assert ("https", l_web.is_secure_url ("https://a.example/"))
 			assert ("not http", not l_web.is_secure_url ("http://a.example/"))
@@ -618,6 +620,10 @@ feature -- Web
 			assert ("no name", not l_web.are_headers (": 1"))
 			assert ("blank line", not l_web.are_headers ("A: 1%N%NB: 2"))
 			assert ("no return", not l_web.are_headers ("A: 1%R%NB: 2"))
+			assert ("host", l_web.is_host ("10.0.0.5") and l_web.is_host ("home.example"))
+			assert ("not a host", not (l_web.is_host ("") or l_web.is_host ("a/b") or l_web.is_host ("a:1") or l_web.is_host ("u@a") or l_web.is_host ("a%Nb")))
+			l_web.trust_only ("10.0.0.5", {STRING_32} "/data/home.pem")
+			assert ("trust wire", attached l_port.last_of (Op_call) as al_o and then al_o.text.ends_with ({STRING_32} "10.0.0.5%N/data/home.pem"))
 			assert ("path", l_web.is_path ({STRING_32} "/data/a b") and not l_web.is_path ({STRING_32} "") and not l_web.is_path ({STRING_32} "a%Nb"))
 		end
 
