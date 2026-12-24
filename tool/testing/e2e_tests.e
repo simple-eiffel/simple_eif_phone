@@ -291,6 +291,21 @@ feature -- Build (AC-2, AC-4, FR-008, FR-011)
 			assert ("no service", not l_manifest.has_substring ("EifPhoneRecordingService"))
 		end
 
+	test_internet_app
+			-- internet = true brings the permission, once even when it is listed as well.
+		local
+			d: PATH
+			l_manifest: STRING
+		do
+			d := new_project ("internetapp")
+			toml_replace (d, "java_helper = false", "controls = true%Ninternet = true%Npermissions = [%"android.permission.INTERNET%"]")
+			run_tool ({STRING_32} "build " + text_of (d))
+			assert ("built: " + last_text, last_exit = 0)
+			l_manifest := read_text (d.extended ("build").extended ("AndroidManifest.xml"))
+			assert ("permission", l_manifest.has_substring ("android.permission.INTERNET"))
+			assert ("once", l_manifest.substring_index ("android.permission.INTERNET", l_manifest.substring_index ("android.permission.INTERNET", 1) + 1) = 0)
+		end
+
 	test_navigation_app
 			-- location, gl, navigation and links reach the manifest, and EGL and GLESv3 link.
 		local

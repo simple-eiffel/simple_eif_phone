@@ -1,0 +1,16 @@
+[app]
+id = "io.github.ljr1981.eifphone.web"
+label = "Eiffel Web Tests"
+version_code = 1
+version_name = "0.1.0"
+
+[eiffel]
+ecf = "web_tests.ecf"
+target = "web_tests"
+
+[android]
+abis = ["arm64-v8a", "x86_64"]
+min_sdk = 26
+target_sdk = 36
+controls = true
+internet = true

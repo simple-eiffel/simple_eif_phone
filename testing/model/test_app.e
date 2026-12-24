@@ -75,6 +75,8 @@ feature {NONE} -- Test Runners
 			run_test (agent l_hostile.test_a_every_kind_has_a_name, "test_a_every_kind_has_a_name")
 			create l_controls
 			run_test (agent l_controls.test_ids_and_orders, "test_ids_and_orders")
+			run_test (agent l_controls.test_web_answers_each_request_once, "test_web_answers_each_request_once")
+			run_test (agent l_controls.test_web_refuses_bad_input, "test_web_refuses_bad_input")
 			run_test (agent l_controls.test_fix_wire, "test_fix_wire")
 			run_test (agent l_controls.test_location_hears_fix_and_states, "test_location_hears_fix_and_states")
 			run_test (agent l_controls.test_links_launch_and_arrival, "test_links_launch_and_arrival")

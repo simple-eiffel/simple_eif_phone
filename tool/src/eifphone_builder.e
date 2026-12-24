@@ -160,6 +160,8 @@ feature -- Stages
 			Result := <<"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION">>
 		end
 
+	Internet_permission: STRING_8 = "android.permission.INTERNET"
+
 	Recorder_permissions: ARRAY [STRING_8]
 			-- What `recorder = true' asks Android for.
 		once
@@ -243,6 +245,9 @@ feature -- Manifest
 			end
 			if project.uses_listening and not project.uses_recorder then
 				Result.append ({STRING_32} "    <uses-permission android:name=%"android.permission.RECORD_AUDIO%"/>%N")
+			end
+			if project.uses_internet and not across project.permissions as p some p.same_string (Internet_permission) end then
+				Result.append ({STRING_32} "    <uses-permission android:name=%"" + Internet_permission.to_string_32 + {STRING_32} "%"/>%N")
 			end
 			if project.uses_sensors then
 				across Sensors_permissions as ic loop

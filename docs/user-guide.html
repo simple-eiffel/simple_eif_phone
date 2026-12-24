@@ -122,6 +122,7 @@ java_helper = false
 # orientation = &quot;portrait&quot;   # or &quot;landscape&quot;; leave it out to follow the phone
 # recorder = true               # the microphone; needs controls = true
 # listening = true              # speech to text on the phone itself; needs controls = true
+# internet = true               # get and send over HTTPS; needs controls = true
 # sensors = true                # steps, heading, pressure, running with the screen off; needs controls = true
 
 # [signing] omitted = the shared debug key (its password is public by design).
@@ -182,6 +183,15 @@ recorder.stop</code></pre>
 listener.ask_permission (agent on_answer)     -- hears True or False
 listener.start (&quot;en-US&quot;, agent on_heard)      -- hears &quot;listening&quot;, &quot;partial&quot;, then &quot;heard&quot; or &quot;failed&quot;</code></pre>
                 <p>&quot;heard&quot; brings up to five readings, the likeliest first, with a <code>|</code> between them.</p>
+            </section>
+            <section id="internet">
+                <h2>Internet</h2>
+                <p>Set <code>internet = true</code> and <code>controls = true</code> in <code>eifphone.toml</code>. <code>PHONE_WEB</code> gets files and posts parts of files, over HTTPS only, without holding up the screen.</p>
+                <pre><code>create web.make (phone.controls)
+web.fetch (&quot;https://example.org/data.json&quot;, &quot;&quot;, path, agent on_got)     -- into the file at `path&#x27;
+web.send_part (url, &quot;X-Key: abc&quot;, log_path, 4096, 1000, agent on_sent)  -- 1000 bytes, from byte 4096
+web.cancel</code></pre>
+                <p>Each action hears a status and a detail, exactly once. From 200 to 299 it is done: the detail is the file&#x27;s size, or what the server said to a send. Any other number is the server&#x27;s refusal. 0 means no answer, and the detail says why: <code>offline</code>, <code>timeout</code>, <code>secure</code>, <code>address</code>, <code>header</code>, <code>file</code>, <code>large</code>, <code>canceled</code> or <code>error</code>. A fetched file appears only when it is whole. A redirect is told as its status and not followed, so what a header holds stays with the server you named.</p>
             </section>
             <section id="sensors">
                 <h2>Steps, heading and pressure</h2>
