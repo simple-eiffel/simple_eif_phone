@@ -169,6 +169,14 @@ feature -- Stages
 				"android.permission.FOREGROUND_SERVICE_MICROPHONE", "android.permission.POST_NOTIFICATIONS">>
 		end
 
+	Notice_permission: STRING_8 = "android.permission.POST_NOTIFICATIONS"
+
+	Updates_permissions: ARRAY [STRING_8]
+			-- What `updates = true' asks Android for, besides `Notice_permission'.
+		once
+			Result := <<"android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION">>
+		end
+
 	Sensors_permissions: ARRAY [STRING_8]
 			-- What `sensors = true' asks Android for.
 		once
@@ -256,6 +264,14 @@ feature -- Manifest
 					end
 				end
 			end
+			if project.uses_updates then
+				across Updates_permissions as ic loop
+					Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
+				end
+				if not (project.uses_recorder or project.uses_sensors) then
+					Result.append ({STRING_32} "    <uses-permission android:name=%"" + Notice_permission.to_string_32 + {STRING_32} "%"/>%N")
+				end
+			end
 			if project.uses_location then
 				across Location_permissions as ic loop
 					Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
@@ -322,6 +338,13 @@ feature -- Manifest
 				Result.append ({STRING_32} "            android:name=%"io.github.simple_eiffel.eifphone.EifPhoneKeepService%"%N")
 				Result.append ({STRING_32} "            android:exported=%"false%"%N")
 				Result.append ({STRING_32} "            android:foregroundServiceType=%"location%"/>%N")
+			end
+			if project.uses_updates then
+				Result.append ({STRING_32} "        <receiver%N")
+				Result.append ({STRING_32} "            android:name=%"io.github.simple_eiffel.eifphone.EifPhoneUpdated%"%N")
+				Result.append ({STRING_32} "            android:exported=%"false%">%N")
+				Result.append ({STRING_32} "            <intent-filter>%N                <action android:name=%"android.intent.action.MY_PACKAGE_REPLACED%"/>%N            </intent-filter>%N")
+				Result.append ({STRING_32} "        </receiver>%N")
 			end
 			Result.append ({STRING_32} "    </application>%N")
 			Result.append ({STRING_32} "</manifest>%N")
