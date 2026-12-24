@@ -16,6 +16,10 @@ note
 						"canceled" or "error" and its kind
 		A redirect is not followed: it is told as its status (301, 302 ...), so what a header
 		holds never goes to a server the app did not name.
+
+		A server of one's own, whose certificate no public authority signed:
+			web.trust_only ("10.0.0.5", certificate_path)
+		From then on that certificate, and no other, is taken from that host.
 	]"
 	author: "Larry Rix"
 
@@ -71,7 +75,27 @@ feature -- Status
 			Result := not a_path.is_empty and not a_path.has ('%N') and not a_path.has ('%U')
 		end
 
+	is_host (a_host: READABLE_STRING_8): BOOLEAN
+			-- Is `a_host' a server's name or number alone, without port or path?
+		do
+			Result := not a_host.is_empty and then is_printing (a_host, False)
+				and then not (a_host.has ('/') or a_host.has (':') or a_host.has ('@') or a_host.has ('?') or a_host.has ('#'))
+		end
+
 feature -- Commands
+
+	trust_only (a_host: READABLE_STRING_8; a_path: READABLE_STRING_32)
+			-- From `a_host' take the certificate in the file `a_path' (PEM), and no other, from now
+			-- on. It must still name `a_host' and be in date. A file that cannot be read means that
+			-- `a_host' is not trusted at all: requests to it are answered 0, "secure".
+		require
+			host_valid: is_host (a_host)
+			path_valid: is_path (a_path)
+		do
+			if is_host (a_host) and is_path (a_path) then
+				call_text ("trustOnly", a_host.to_string_32 + {STRING_32} "%N" + a_path.to_string_32)
+			end
+		end
 
 	fetch (a_url, a_headers: READABLE_STRING_8; a_path: READABLE_STRING_32; a_action: PROCEDURE [TUPLE [status: INTEGER; detail: READABLE_STRING_32]])
 			-- Get `a_url' into the file `a_path', which appears, or is replaced, only when whole.

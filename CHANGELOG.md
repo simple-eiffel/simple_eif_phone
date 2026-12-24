@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **`PHONE_WEB.trust_only`:** takes one certificate of your own, and no other, from a host you name, so an app can send to a home server that no public authority vouches for. The certificate must still name the host and be in date.
 - **`PHONE_PICTURES`:** reads picture files (WebP, JPEG, PNG) into plain memory off the drawing thread, for an app that draws them as textures. `examples/web_tests` tests it.
 - **`PHONE_WEB`:** gets files over HTTPS and posts parts of files, off the drawing thread. Each request is answered exactly once, with the server's status or the reason there was none. Redirects are told, not followed, and the phone's model is not sent. Needs `internet = true` under `[android]`, which needs `controls = true`. `examples/web_tests` tests it on a phone against real servers.
 - **`PHONE_LISTENER`:** turns speech into text with the phone's own recognizer (Android 12 or later); the sound never leaves the phone. Needs `listening = true` under `[android]`, which needs `controls = true`.
