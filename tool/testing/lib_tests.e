@@ -226,6 +226,26 @@ feature -- Project
 			assert ("kept", p.is_valid and p.uses_internet)
 		end
 
+	test_project_updates_needs_controls
+			-- updates is off by default, needs controls, and is kept when valid.
+		local
+			p: EIFPHONE_PROJECT
+			l_toml: STRING
+		do
+			create p.make
+			p.load (project_folder ("noupdates", Good_toml))
+			assert ("off by default", p.is_valid and not p.uses_updates)
+			l_toml := Good_toml.twin
+			l_toml.replace_substring_all ("min_sdk = 26", "min_sdk = 26%Nupdates = true")
+			p.load (project_folder ("updatesalone", l_toml))
+			assert ("invalid alone", not p.is_valid)
+			assert ("named", p.errors.first.starts_with ({STRING_32} "eifphone.toml: [android] updates"))
+			l_toml := Good_toml.twin
+			l_toml.replace_substring_all ("min_sdk = 26", "min_sdk = 26%Ncontrols = true%Nupdates = true")
+			p.load (project_folder ("updates", l_toml))
+			assert ("kept", p.is_valid and p.uses_updates)
+		end
+
 	test_project_navigation_keys
 			-- location, gl, navigation and links are off by default, need controls,
 			-- and are kept when valid. A link scheme must be lower case and listed once.

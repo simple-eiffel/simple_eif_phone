@@ -123,6 +123,7 @@ java_helper = false
 # recorder = true               # the microphone; needs controls = true
 # listening = true              # speech to text on the phone itself; needs controls = true
 # internet = true               # get and send over HTTPS; needs controls = true
+# updates = true                # replace the app with a newer package of itself; needs controls = true
 # sensors = true                # steps, heading, pressure, running with the screen off; needs controls = true
 
 # [signing] omitted = the shared debug key (its password is public by design).
@@ -193,6 +194,16 @@ web.send_part (url, &quot;X-Key: abc&quot;, log_path, 4096, 1000, agent on_sent)
 web.cancel</code></pre>
                 <p>Each action hears a status and a detail, exactly once. From 200 to 299 it is done: the detail is the file&#x27;s size, or what the server said to a send. Any other number is the server&#x27;s refusal. 0 means no answer, and the detail says why: <code>offline</code>, <code>timeout</code>, <code>secure</code>, <code>address</code>, <code>header</code>, <code>file</code>, <code>large</code>, <code>canceled</code> or <code>error</code>. A fetched file appears only when it is whole. A redirect is told as its status and not followed, so what a header holds stays with the server you named.</p>
                 <p>For a server of your own, <code>web.trust_only (&quot;10.0.0.5&quot;, certificate_path)</code> takes the certificate in that PEM file, and no other, from that host. It must still name the host and be in date.</p>
+            </section>
+            <section id="updates">
+                <h2>Updating the app itself</h2>
+                <p>For an app that no store updates. Set <code>updates = true</code> and <code>controls = true</code> in <code>eifphone.toml</code>. Get the package with <code>PHONE_WEB</code>, then:</p>
+                <pre><code>create updater.make (phone.controls)
+updater.set_on_told (agent on_update)      -- hears a word and its detail
+updater.ask_allowed                        -- "allowed" or "blocked"
+updater.open_permission                    -- the phone&#x27;s switch for it
+updater.install (path, sha256)             -- "installing", "asking" or "failed" and why</code></pre>
+                <p>Only a newer package of this same app is handed over, and only if its bytes have that checksum. Android refuses one signed with another key. Android closes the app, replaces it and keeps its files; it does not let an app open itself again, so a notice offers to. Save everything before you call <code>install</code>. The user must once allow the app to install packages, and the phone may ask to confirm.</p>
             </section>
             <section id="pictures">
                 <h2>Pictures as textures</h2>

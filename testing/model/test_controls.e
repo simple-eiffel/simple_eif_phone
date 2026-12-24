@@ -627,6 +627,42 @@ feature -- Web
 			assert ("path", l_web.is_path ({STRING_32} "/data/a b") and not l_web.is_path ({STRING_32} "") and not l_web.is_path ({STRING_32} "a%Nb"))
 		end
 
+feature -- Updater
+
+	test_updater
+			-- Only a whole checksum and path go out; what comes back is told as it is.
+		local
+			l_port: TEST_CONTROL_PORT
+			l_controls: PHONE_CONTROLS
+			l_updater: PHONE_UPDATER
+			l_sum: STRING_8
+		do
+			create l_port.make
+			create l_controls.make (l_port)
+			create l_updater.make (l_controls)
+			create web_answers.make_empty
+			l_updater.set_on_told (agent updater_told)
+			create l_sum.make_filled ('a', 64)
+			assert ("checksum", l_updater.is_sha256 (l_sum))
+			assert ("too short", not l_updater.is_sha256 (l_sum.substring (1, 63)))
+			assert ("not hexadecimal", not l_updater.is_sha256 (l_sum.substring (1, 63) + "g"))
+			assert ("path", l_updater.is_path ({STRING_32} "/data/a.apk") and not l_updater.is_path ({STRING_32} "a%Nb") and not l_updater.is_path ({STRING_32} ""))
+			l_updater.install ({STRING_32} "/data/a.apk", l_sum)
+			assert ("wire", attached l_port.last_of (Op_call) as al_o and then al_o.text.ends_with (l_sum.to_string_32 + {STRING_32} "%N/data/a.apk"))
+			l_controls.dispatch (event (Kind_control_called, l_updater.id, 0, "onUpdate|allowed|"))
+			l_controls.dispatch (event (Kind_control_called, l_updater.id, 0, "onUpdate|failed|a|b"))
+			l_controls.dispatch (event (Kind_control_called, l_updater.id, 0, "onUpdate"))
+			assert ("told", web_answers.same_string ("allowed:;failed:a|b;"))
+		end
+
+	updater_told (a_word, a_detail: READABLE_STRING_32)
+		do
+			web_answers.append_string_general (a_word)
+			web_answers.append_character (':')
+			web_answers.append_string_general (a_detail)
+			web_answers.append_character (';')
+		end
+
 feature -- Pictures
 
 	test_pictures_answer_each_request_once

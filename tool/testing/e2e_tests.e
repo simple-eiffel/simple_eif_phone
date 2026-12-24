@@ -306,6 +306,24 @@ feature -- Build (AC-2, AC-4, FR-008, FR-011)
 			assert ("once", l_manifest.substring_index ("android.permission.INTERNET", l_manifest.substring_index ("android.permission.INTERNET", 1) + 1) = 0)
 		end
 
+	test_updates_app
+			-- updates = true brings its permissions and receiver, and each notice permission once.
+		local
+			d: PATH
+			l_manifest: STRING
+		do
+			d := new_project ("updatesapp")
+			toml_replace (d, "java_helper = false", "controls = true%Nupdates = true%Nsensors = true")
+			run_tool ({STRING_32} "build " + text_of (d))
+			assert ("built: " + last_text, last_exit = 0)
+			l_manifest := read_text (d.extended ("build").extended ("AndroidManifest.xml"))
+			assert ("may install", l_manifest.has_substring ("android.permission.REQUEST_INSTALL_PACKAGES"))
+			assert ("without asking twice", l_manifest.has_substring ("android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"))
+			assert ("receiver", l_manifest.has_substring ("EifPhoneUpdated") and l_manifest.has_substring ("MY_PACKAGE_REPLACED"))
+			assert ("notices", l_manifest.has_substring ("android.permission.POST_NOTIFICATIONS"))
+			assert ("once", l_manifest.substring_index ("android.permission.POST_NOTIFICATIONS", l_manifest.substring_index ("android.permission.POST_NOTIFICATIONS", 1) + 1) = 0)
+		end
+
 	test_navigation_app
 			-- location, gl, navigation and links reach the manifest, and EGL and GLESv3 link.
 		local

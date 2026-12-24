@@ -131,6 +131,9 @@ feature -- Access: [android]
 			-- Does the app turn speech into text? Brings the microphone permission (PHONE_LISTENER).
 	uses_internet: BOOLEAN
 			-- Does the app get and send over the internet? Brings the permission (PHONE_WEB).
+	uses_updates: BOOLEAN
+			-- Can the app replace itself with a newer package? Brings the permissions and the
+			-- receiver that tells of it (PHONE_UPDATER).
 	uses_sensors: BOOLEAN
 			-- Does the app read steps, heading and pressure, and keep running with the screen
 			-- off? Brings the permissions and the service (PHONE_SENSORS).
@@ -330,6 +333,7 @@ feature {NONE} -- Reading tables
 			uses_recorder := False
 			uses_listening := False
 			uses_internet := False
+			uses_updates := False
 			uses_sensors := False
 			uses_location := False
 			uses_gl := False
@@ -433,6 +437,10 @@ feature {NONE} -- Reading tables
 				uses_internet := flag (al_t, "android", "internet")
 				if uses_internet and not uses_controls then
 					add_error ("android", {STRING_32} "internet needs controls = true")
+				end
+				uses_updates := flag (al_t, "android", "updates")
+				if uses_updates and not uses_controls then
+					add_error ("android", {STRING_32} "updates needs controls = true")
 				end
 				uses_sensors := flag (al_t, "android", "sensors")
 				if uses_sensors and not uses_controls then
