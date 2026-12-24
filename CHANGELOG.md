@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **`PHONE_WEB`:** gets files over HTTPS and posts parts of files, off the drawing thread. Each request is answered exactly once, with the server's status or the reason there was none. Redirects are told, not followed, and the phone's model is not sent. Needs `internet = true` under `[android]`, which needs `controls = true`. `examples/web_tests` tests it on a phone against real servers.
 - **`PHONE_LISTENER`:** turns speech into text with the phone's own recognizer (Android 12 or later); the sound never leaves the phone. Needs `listening = true` under `[android]`, which needs `controls = true`.
 - **`PHONE_SAMPLES`:** short recorded sounds from the app's assets that ring over one another, each with its pan, loudness, speed and delay; `soften` lowers them for a voice.
 - **A loudness for each tone:** a `PHONE_TONES` note may end in a loudness, 1 to 100 ("1100:400:80,1100:500:30": a ping, then its faint return); notes without one play at full, as before.

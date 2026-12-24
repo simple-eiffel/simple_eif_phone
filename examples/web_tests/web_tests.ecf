@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<system xmlns="http://www.eiffel.com/developers/xml/configuration-1-23-0" name="web_tests" uuid="7B1E4C52-0A9D-4D36-8F7B-61C2D95E3A18">
+	<description>simple_eif_phone tests: PHONE_WEB against real servers (phone side, gec).</description>
+	<target name="web_tests">
+		<root class="WEB_TESTS_APP" feature="make"/>
+		<option warning="warning">
+			<assertions precondition="true" postcondition="true" check="true" invariant="true" loop="true" supplier_precondition="true"/>
+		</option>
+		<setting name="console_application" value="true"/>
+		<capability>
+			<void_safety support="all"/>
+		</capability>
+		<library name="base" location="$ISE_LIBRARY\library\base\base.ecf"/>
+		<library name="simple_eif_phone" location="$SIMPLE_EIFFEL\simple_eif_phone\simple_eif_phone.ecf"/>
+		<cluster name="src" location=".\src\"/>
+		<cluster name="report" location="..\phone_tests\src\"/>
+	</target>
+</system>

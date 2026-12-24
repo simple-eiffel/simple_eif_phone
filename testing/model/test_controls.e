@@ -574,6 +574,66 @@ feature -- Finishing with controls
 			assert ("not called after", hits = 1)
 		end
 
+feature -- Web
+
+	test_web_answers_each_request_once
+			-- Answers go to the request they name, in any order; a second one is ignored.
+		local
+			l_port: TEST_CONTROL_PORT
+			l_controls: PHONE_CONTROLS
+			l_web: PHONE_WEB
+		do
+			create l_port.make
+			create l_controls.make (l_port)
+			create l_web.make (l_controls)
+			create web_answers.make_empty
+			l_web.fetch ("https://a.example/x?q=1", "", {STRING_32} "/data/x", agent web_told ("x", ?, ?))
+			assert ("got wire", attached l_port.last_of (Op_call) as al_o and then al_o.text.ends_with ({STRING_32} "get%N1%Nhttps://a.example/x?q=1%N/data/x%N0%N0"))
+			l_web.send_part ("https://a.example/y", "X-Key: k%NX-Name: a b", {STRING_32} "/data/y", 5_000_000_000, 12, agent web_told ("y", ?, ?))
+			assert ("sent wire", attached l_port.last_of (Op_call) as al_o and then al_o.text.ends_with ({STRING_32} "post%N2%Nhttps://a.example/y%N/data/y%N5000000000%N12%NX-Key: k%NX-Name: a b"))
+			assert ("two waiting", l_web.waiting_count = 2)
+			l_controls.dispatch (event (Kind_control_called, l_web.id, 0, "onWeb|2|200|kept|12"))
+			l_controls.dispatch (event (Kind_control_called, l_web.id, 0, "onWeb|2|200|again"))
+			l_controls.dispatch (event (Kind_control_called, l_web.id, 0, "onWeb|1|0|offline"))
+			l_controls.dispatch (event (Kind_control_called, l_web.id, 0, "onWeb|nonsense"))
+			assert ("each once", web_answers.same_string ("y 200 kept|12;x 0 offline;"))
+			assert ("none waiting", l_web.waiting_count = 0)
+		end
+
+	test_web_refuses_bad_input
+			-- Only https, no blanks or new lines in an address, and whole header lines.
+		local
+			l_controls: PHONE_CONTROLS
+			l_web: PHONE_WEB
+		do
+			create l_controls.make (create {TEST_CONTROL_PORT}.make)
+			create l_web.make (l_controls)
+			assert ("https", l_web.is_secure_url ("https://a.example/"))
+			assert ("not http", not l_web.is_secure_url ("http://a.example/"))
+			assert ("not empty", not l_web.is_secure_url ("https://"))
+			assert ("no blank", not l_web.is_secure_url ("https://a.example/a b"))
+			assert ("no line", not l_web.is_secure_url ("https://a.example/%Npost"))
+			assert ("no headers", l_web.are_headers (""))
+			assert ("two headers", l_web.are_headers ("A: 1%NB: 2"))
+			assert ("no name", not l_web.are_headers (": 1"))
+			assert ("blank line", not l_web.are_headers ("A: 1%N%NB: 2"))
+			assert ("no return", not l_web.are_headers ("A: 1%R%NB: 2"))
+			assert ("path", l_web.is_path ({STRING_32} "/data/a b") and not l_web.is_path ({STRING_32} "") and not l_web.is_path ({STRING_32} "a%Nb"))
+		end
+
+feature {NONE} -- Web support
+
+	web_answers: STRING
+			-- What the requests heard, in order.
+		attribute
+			create Result.make_empty
+		end
+
+	web_told (a_name: STRING; a_status: INTEGER; a_detail: READABLE_STRING_32)
+		do
+			web_answers.append (a_name + " " + a_status.out + " " + a_detail.to_string_8 + ";")
+		end
+
 feature {NONE} -- Helpers
 
 	event (a_kind, a_id, a_x: INTEGER; a_text: STRING_8): PHONE_EVENT
