@@ -621,6 +621,36 @@ feature -- Web
 			assert ("path", l_web.is_path ({STRING_32} "/data/a b") and not l_web.is_path ({STRING_32} "") and not l_web.is_path ({STRING_32} "a%Nb"))
 		end
 
+feature -- Pictures
+
+	test_pictures_answer_each_request_once
+			-- The pixels come with a good answer, a null pointer with a bad one, each once.
+		local
+			l_port: TEST_CONTROL_PORT
+			l_controls: PHONE_CONTROLS
+			l_pictures: PHONE_PICTURES
+		do
+			create l_port.make
+			create l_controls.make (l_port)
+			create l_pictures.make (l_controls)
+			create web_answers.make_empty
+			l_pictures.read ({STRING_32} "/data/a.webp", 8, 4, agent picture_told ("a", ?))
+			assert ("wire", attached l_port.last_of (Op_call) as al_o and then (al_o.text.has_substring ({STRING_32} "1%N") and al_o.text.ends_with ({STRING_32} "%N8%N4%N/data/a.webp")))
+			l_pictures.read ({STRING_32} "/data/b.webp", 1, 1, agent picture_told ("b", ?))
+			assert ("two waiting", l_pictures.waiting_count = 2)
+			l_controls.dispatch (event (Kind_control_called, l_pictures.id, 0, "onPicture|1|1"))
+			l_controls.dispatch (event (Kind_control_called, l_pictures.id, 0, "onPicture|1|1"))
+			l_controls.dispatch (event (Kind_control_called, l_pictures.id, 0, "onPicture|2|0"))
+			l_controls.dispatch (event (Kind_control_called, l_pictures.id, 0, "onPicture|x"))
+			assert ("each once", web_answers.same_string ("a True;b False;"))
+			assert ("none waiting", l_pictures.waiting_count = 0)
+		end
+
+	picture_told (a_name: STRING; a_pixels: POINTER)
+		do
+			web_answers.append (a_name + " " + (a_pixels /= default_pointer).out + ";")
+		end
+
 feature {NONE} -- Web support
 
 	web_answers: STRING

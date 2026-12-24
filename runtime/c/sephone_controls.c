@@ -851,19 +851,27 @@ static void read_density(JNIEnv *env)
 	if (resources) (*env)->DeleteLocalRef(env, resources);
 }
 
+/* The app's own memory at `address', for Java to write `bytes' into. */
+static jobject on_memory(JNIEnv *env, jclass cls, jlong address, jint bytes)
+{
+	(void)cls;
+	return address && bytes > 0 ? (*env)->NewDirectByteBuffer(env, (void *)(intptr_t)address, bytes) : NULL;
+}
+
 void sephone_controls_setup(JNIEnv *env, jclass cls)
 {
 	static JNINativeMethod natives[] = {
 		{ "sephoneControlEvent", "(IIII[B)V", (void *)on_control_event },
 		{ "sephoneUiTurn", "()V", (void *)on_ui_turn },
-		{ "sephoneRowText", "(II)[B", (void *)on_row_text }
+		{ "sephoneRowText", "(II)[B", (void *)on_row_text },
+		{ "sephoneMemory", "(JI)Ljava/nio/ByteBuffer;", (void *)on_memory }
 	};
 	s_m_post = (*env)->GetMethodID(env, cls, "sephoneUiPost", "()V");
 	if (!s_m_post) {
 		(*env)->ExceptionClear(env);   /* not a controls app */
 		return;
 	}
-	if ((*env)->RegisterNatives(env, cls, natives, 3) != 0) {
+	if ((*env)->RegisterNatives(env, cls, natives, 4) != 0) {
 		failed(env, "RegisterNatives");
 		return;
 	}

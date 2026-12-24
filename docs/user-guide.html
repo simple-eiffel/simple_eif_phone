@@ -193,6 +193,13 @@ web.send_part (url, &quot;X-Key: abc&quot;, log_path, 4096, 1000, agent on_sent)
 web.cancel</code></pre>
                 <p>Each action hears a status and a detail, exactly once. From 200 to 299 it is done: the detail is the file&#x27;s size, or what the server said to a send. Any other number is the server&#x27;s refusal. 0 means no answer, and the detail says why: <code>offline</code>, <code>timeout</code>, <code>secure</code>, <code>address</code>, <code>header</code>, <code>file</code>, <code>large</code>, <code>canceled</code> or <code>error</code>. A fetched file appears only when it is whole. A redirect is told as its status and not followed, so what a header holds stays with the server you named.</p>
             </section>
+            <section id="pictures">
+                <h2>Pictures as textures</h2>
+                <p><code>PHONE_PICTURES</code> reads a WebP, JPEG or PNG file into plain memory without holding up the screen, for an app that draws with OpenGL ES.</p>
+                <pre><code>create pictures.make (phone.controls)
+pictures.read (path, 1024, 1024, agent on_picture)     -- hears a pointer to the pixels</code></pre>
+                <p>The pixels are four bytes each: red, green, blue, alpha, the colors already multiplied by alpha. The pointer is null when the file is not a whole picture of that size. Upload the pixels inside the action: the memory is given back when it returns.</p>
+            </section>
             <section id="sensors">
                 <h2>Steps, heading and pressure</h2>
                 <p>Set <code>sensors = true</code> and <code>controls = true</code> in <code>eifphone.toml</code>. <code>PHONE_SENSORS</code> tells each step, the way the phone faces (the top of the phone when it lies flat, its back when it stands up) by the compass and by the gyroscope alone, and the air pressure. Floors are about 0.4 hectopascals apart. Times are milliseconds on the boot clock, the same clock as a fix&#x27;s <code>elapsed_ms</code>.</p>

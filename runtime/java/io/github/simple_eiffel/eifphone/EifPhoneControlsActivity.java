@@ -105,6 +105,12 @@ public class EifPhoneControlsActivity extends EifPhoneActivity {
 	private static native void sephoneControlEvent(int kind, int id, int x, int y, byte[] text);
 	private static native void sephoneUiTurn();
 	private static native byte[] sephoneRowText(int list, int position);
+	private static native java.nio.ByteBuffer sephoneMemory(long address, int bytes);
+
+	/** The app's memory at `address', to write `bytes' into; null when there is none. */
+	static java.nio.ByteBuffer memory(long address, int bytes) {
+		return sephoneMemory(address, bytes);
+	}
 
 	private static void send(int kind, int id, int x, int y, String text) {
 		sephoneControlEvent(kind, id, x, y, text == null ? null : text.getBytes(StandardCharsets.UTF_8));
