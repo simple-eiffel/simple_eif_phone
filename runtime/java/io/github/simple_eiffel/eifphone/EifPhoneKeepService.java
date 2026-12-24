@@ -14,8 +14,8 @@ import android.os.PowerManager;
 /**
  * Keeps the app running, its GPS and sensors with it, while the screen is off or another
  * app is in front: Android freezes an app with no foreground service. Shows a notice while
- * it runs and holds the processor awake (at most `LONGEST_MS'). Started and stopped by
- * EifPhoneSensors (keepRunning, letGo). eifphone.toml needs sensors = true.
+ * it runs and holds the processor awake, at most `LONGEST_MS' from the last keepRunning.
+ * Started and stopped by EifPhoneSensors (keepRunning, letGo); it ends with the app. eifphone.toml needs sensors = true.
  */
 public class EifPhoneKeepService extends Service {
 	static final String NOTE = "note";
@@ -53,9 +53,16 @@ public class EifPhoneKeepService extends Service {
 		}
 		if (lock == null) {
 			lock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "eifphone:keep");
-			lock.acquire(LONGEST_MS);
+			lock.setReferenceCounted(false);
 		}
+		lock.acquire(LONGEST_MS);	// asked again: the time starts anew
 		return START_NOT_STICKY;
+	}
+
+	/** The user swiped the app away: nothing is left to keep running. */
+	@Override
+	public void onTaskRemoved(Intent intent) {
+		stopSelf();
 	}
 
 	@Override

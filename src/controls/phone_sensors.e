@@ -76,7 +76,8 @@ feature -- Basic operations
 		end
 
 	keep_running (a_note: READABLE_STRING_32)
-			-- Keep the app running with the screen off, `a_note' in the notice.
+			-- Keep the app running with the screen off, `a_note' in the notice. The phone is held
+			-- awake for at most four hours: called again, they start anew. It ends with the app.
 		do
 			call_text ("keepRunning", a_note)
 		end
