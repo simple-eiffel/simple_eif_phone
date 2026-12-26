@@ -61,6 +61,7 @@ public class EifPhoneWeb extends View {
 	});
 	private final Set<HttpsURLConnection> open = Collections.newSetFromMap(new ConcurrentHashMap<>());
 	private final Map<String, String> only = new ConcurrentHashMap<>();	// host: its one certificate's file
+	private final Map<String, String> named = new ConcurrentHashMap<>();	// host: whom its certificate must name
 	private final Map<String, SSLSocketFactory> factories = new ConcurrentHashMap<>();	// by that file
 	private volatile int era;	// raised by cancelAll: a request of an earlier one gives up
 	private OnWebListener listener;
@@ -81,11 +82,13 @@ public class EifPhoneWeb extends View {
 		threads.execute(() -> work(f, request, mine));
 	}
 
-	/** `wire' is a host, then the file of the one certificate to take from it. */
+	/** `wire' is a host, the file of the one certificate to take from it, and whom that must name. */
 	public void trustOnly(String wire) {
-		String[] f = wire.split("\n", 2);
+		String[] f = wire.split("\n", 3);
 		factories.remove(f[1]);
-		only.put(f[0].toLowerCase(Locale.ROOT), f[1]);
+		String host = f[0].toLowerCase(Locale.ROOT);
+		named.put(host, f.length > 2 ? f[2] : host);	// first: no moment with less checked
+		only.put(host, f[1]);
 	}
 
 	/** Trusts the certificate in `path' alone; the host's name is still checked against it. */
@@ -124,7 +127,11 @@ public class EifPhoneWeb extends View {
 			if (f[3].isEmpty()) throw new Refusal("file");
 			c = (HttpsURLConnection) new URL(f[2]).openConnection();
 			String certificate = only.get(c.getURL().getHost().toLowerCase(Locale.ROOT));
-			if (certificate != null) c.setSSLSocketFactory(factoryFor(certificate));
+			if (certificate != null) {
+				c.setSSLSocketFactory(factoryFor(certificate));
+				final String name = named.get(c.getURL().getHost().toLowerCase(Locale.ROOT));
+				c.setHostnameVerifier((host, session) -> HttpsURLConnection.getDefaultHostnameVerifier().verify(name, session));
+			}
 			c.setConnectTimeout(CONNECT_MS);
 			c.setReadTimeout(READ_MS);
 			c.setInstanceFollowRedirects(false);

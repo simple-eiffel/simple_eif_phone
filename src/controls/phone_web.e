@@ -84,6 +84,18 @@ feature -- Status
 
 feature -- Commands
 
+	trust_only_as (a_host: READABLE_STRING_8; a_path: READABLE_STRING_32; a_named: READABLE_STRING_8)
+			-- As `trust_only', for a server reached at a second address: its certificate must
+			-- name `a_named', not `a_host'.
+		require
+			hosts_valid: is_host (a_host) and is_host (a_named)
+			path_valid: is_path (a_path)
+		do
+			if is_host (a_host) and is_path (a_path) and is_host (a_named) then
+				call_text ("trustOnly", a_host.to_string_32 + {STRING_32} "%N" + a_path.to_string_32 + {STRING_32} "%N" + a_named.to_string_32)
+			end
+		end
+
 	trust_only (a_host: READABLE_STRING_8; a_path: READABLE_STRING_32)
 			-- From `a_host' take the certificate in the file `a_path' (PEM), and no other, from now
 			-- on. It must still name `a_host' and be in date. A file that cannot be read means that
