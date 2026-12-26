@@ -2,6 +2,8 @@ package io.github.simple_eiffel.eifphone;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -9,12 +11,15 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.hardware.TriggerEvent;
+import android.hardware.TriggerEventListener;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -24,7 +29,7 @@ import java.util.Locale;
  * PHONE_SENSORS and never edit this. eifphone.toml needs sensors = true.
  */
 public class EifPhoneSensors extends View implements SensorEventListener {
-	/** Told: granted, denied, has, step, heading, game, pressure, kept, failed. */
+	/** Told: granted, denied, has, step, heading, game, pressure, kept, failed, resting, restless, moved, looked, ended. */
 	public interface OnSensorsListener {
 		void onSensors(String kind, String detail);
 	}
@@ -39,6 +44,9 @@ public class EifPhoneSensors extends View implements SensorEventListener {
 	private OnSensorsListener listener;
 	private boolean running;
 	private long lastHeading, lastGame, lastPressure;
+	private final Handler main = new Handler(Looper.getMainLooper());
+	private final Runnable looked = () -> told("looked", "");
+	private TriggerEventListener motion;	// while resting
 
 	public EifPhoneSensors(Context context) {
 		super(context);
@@ -100,6 +108,13 @@ public class EifPhoneSensors extends View implements SensorEventListener {
 	/** Keep the app running with the screen off, `note' shown in the notice; told "kept" or "failed". */
 	public void keepRunning(String note) {
 		Context context = getContext();
+		endRest();
+		if (EifPhoneKeepService.current != null) {
+			// Already there: Android might refuse to start one while the app is out of sight.
+			EifPhoneKeepService.current.hold();
+			told("kept", "");
+			return;
+		}
 		Intent intent = new Intent(context, EifPhoneKeepService.class);
 		intent.putExtra(EifPhoneKeepService.NOTE, note);
 		try {
@@ -110,8 +125,82 @@ public class EifPhoneSensors extends View implements SensorEventListener {
 		}
 	}
 
+	/**
+	 * While kept running: let the processor sleep until the phone is carried or driven off, by
+	 * the sensor made for that, which needs next to no power. Told "resting", or "restless" when
+	 * the phone cannot. Then "moved", the processor held awake, and "looked" `ms' later, for the
+	 * app to rest again if it was nothing.
+	 */
+	public void restUntilMoved(int ms) {
+		final EifPhoneKeepService service = EifPhoneKeepService.current;
+		Sensor s = manager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION);
+		endRest();
+		if (service == null || s == null) {
+			told("restless", service == null ? "not kept" : "no sensor");
+			return;
+		}
+		motion = new TriggerEventListener() {
+			@Override
+			public void onTrigger(TriggerEvent e) {
+				if (motion != this) return;
+				motion = null;
+				if (EifPhoneKeepService.current != null) EifPhoneKeepService.current.hold();
+				told("moved", "");
+				main.postDelayed(looked, Math.max(ms, 1000));
+			}
+		};
+		if (manager.requestTriggerSensor(motion, s)) {
+			service.rest();
+			told("resting", "");
+		} else {
+			motion = null;
+			told("restless", "refused");
+		}
+	}
+
+	private void endRest() {
+		main.removeCallbacks(looked);
+		if (motion != null) {
+			manager.cancelTriggerSensor(motion, manager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION));
+			motion = null;
+		}
+	}
+
+	/** Tell "ended" with why and when the app last ended: reason|milliseconds since 1970|Android's words. */
+	public void askLastEnd() {
+		if (Build.VERSION.SDK_INT < 30) {
+			told("ended", "");
+			return;
+		}
+		ActivityManager activities = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+		List<ApplicationExitInfo> ends = activities.getHistoricalProcessExitReasons(null, 0, 1);
+		if (ends.isEmpty()) {
+			told("ended", "");
+			return;
+		}
+		ApplicationExitInfo end = ends.get(0);
+		String words = end.getDescription() == null ? "" : end.getDescription().replace('|', ' ').replace('\n', ' ');
+		told("ended", reason(end.getReason()) + "|" + end.getTimestamp() + "|" + words);
+	}
+
+	private static String reason(int code) {
+		switch (code) {
+		case ApplicationExitInfo.REASON_EXIT_SELF: return "itself";
+		case ApplicationExitInfo.REASON_USER_REQUESTED: return "user";
+		case ApplicationExitInfo.REASON_CRASH:
+		case ApplicationExitInfo.REASON_CRASH_NATIVE: return "crash";
+		case ApplicationExitInfo.REASON_ANR: return "stuck";
+		case ApplicationExitInfo.REASON_LOW_MEMORY: return "memory";
+		case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "resources";
+		case ApplicationExitInfo.REASON_SIGNALED: return "signal";
+		case 16: return "updated";	// REASON_PACKAGE_UPDATED, Android 14
+		default: return "other " + code;
+		}
+	}
+
 	/** Let Android freeze the app again when it is out of sight. */
 	public void letGo() {
+		endRest();
 		Context context = getContext();
 		try {
 			context.stopService(new Intent(context, EifPhoneKeepService.class));

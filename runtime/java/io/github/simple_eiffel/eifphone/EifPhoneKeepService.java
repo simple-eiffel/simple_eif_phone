@@ -14,7 +14,8 @@ import android.os.PowerManager;
 /**
  * Keeps the app running, its GPS and sensors with it, while the screen is off or another
  * app is in front: Android freezes an app with no foreground service. Shows a notice while
- * it runs and holds the processor awake, at most `LONGEST_MS' from the last keepRunning.
+ * it runs and holds the processor awake, at most `LONGEST_MS' from the last hold; `rest'
+ * lets the processor sleep, the service still there, so that Android does not freeze the app.
  * Started and stopped by EifPhoneSensors (keepRunning, letGo); it ends with the app. eifphone.toml needs sensors = true.
  */
 public class EifPhoneKeepService extends Service {
@@ -23,6 +24,9 @@ public class EifPhoneKeepService extends Service {
 	private static final int NOTE_ID = 7306;
 	private static final String CHANNEL = "eifphone_keep";
 	private static final long LONGEST_MS = 4L * 60 * 60 * 1000;
+
+	/** The one that runs, or null. Used on the main thread only. */
+	static EifPhoneKeepService current;
 
 	private PowerManager.WakeLock lock;
 
@@ -51,12 +55,23 @@ public class EifPhoneKeepService extends Service {
 		} else {
 			startForeground(NOTE_ID, note);
 		}
+		current = this;
+		hold();
+		return START_NOT_STICKY;
+	}
+
+	/** Keep the processor awake from now on; asked again: the time starts anew. */
+	void hold() {
 		if (lock == null) {
 			lock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "eifphone:keep");
 			lock.setReferenceCounted(false);
 		}
-		lock.acquire(LONGEST_MS);	// asked again: the time starts anew
-		return START_NOT_STICKY;
+		lock.acquire(LONGEST_MS);
+	}
+
+	/** Let the processor sleep; the app still is not frozen. */
+	void rest() {
+		if (lock != null && lock.isHeld()) lock.release();
 	}
 
 	/** The user swiped the app away: nothing is left to keep running. */
@@ -67,6 +82,7 @@ public class EifPhoneKeepService extends Service {
 
 	@Override
 	public void onDestroy() {
+		if (current == this) current = null;
 		if (lock != null && lock.isHeld()) lock.release();
 		lock = null;
 		stopForeground(STOP_FOREGROUND_REMOVE);

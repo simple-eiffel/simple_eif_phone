@@ -11,7 +11,8 @@ note
 		  "heading"  time|degrees from north|accuracy 0-3|quaternion x|y|z|w
 		  "game"     time|degrees from where it started|quaternion x|y|z|w
 		  "pressure" time|hectopascals
-		and "granted", "denied", "has" (what `ask_what' found), "kept", "failed".
+		and "granted", "denied", "has" (what `ask_what' found), "kept", "failed"; of
+		`rest_until_moved' "resting" or "restless", "moved", "looked"; and "ended".
 		Needs sensors = true in eifphone.toml.
 	]"
 	author: "Larry Rix"
@@ -61,6 +62,26 @@ feature -- Basic operations
 			-- Ask which sensors the phone has; told "has" with some of: step heading game pressure.
 		do
 			call ("askWhat")
+		end
+
+	rest_until_moved (a_look_ms: INTEGER)
+			-- While kept running: let the phone sleep until it is carried or driven off. Told
+			-- "resting", or "restless" if this phone cannot (it is kept awake as before); then
+			-- "moved", awake again, and `a_look_ms' later "looked": time to rest again if the
+			-- moving was nothing. `keep_running' ends the rest. Stop the GPS too: it is not
+			-- touched here.
+		require
+			a_while: a_look_ms >= 1000
+		do
+			call_integer ("restUntilMoved", a_look_ms)
+		end
+
+	ask_last_end
+			-- Ask why the app last ended; told "ended" with reason|milliseconds since 1970|
+			-- Android's words, the reason one of: user itself crash stuck memory resources signal
+			-- updated, or "other" and a number; empty if not known (before Android 11).
+		do
+			call ("askLastEnd")
 		end
 
 	start
