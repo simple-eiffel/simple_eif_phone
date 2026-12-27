@@ -6,6 +6,8 @@
 - **`PHONE_SENSORS.keep_running`:** called again, its four hours of holding the phone awake start anew, for an app that runs all day. The service now ends when the app is closed or swiped away, instead of leaving its notice behind.
 
 ### Added
+- **`PHONE_LISTENER.start_long`:** dictation: listens through pauses until `finish`, tells each part as it is settled, and how loud it is.
+- **`PHONE_WAVE`:** a running sound wave, to show a person that the phone hears them.
 - **`PHONE_SENSORS.rest_until_moved`:** an app kept running lets the phone sleep until it is carried or driven off, then is told so. Uses the phone's significant motion sensor.
 - **`PHONE_SENSORS.ask_last_end`:** why and when the app last ended: closed, updated, a crash, or Android short of memory (Android 11 or later).
 - **`PHONE_WEB.trust_only_as`:** a server of your own reached at a second address, its certificate still naming the first.

@@ -21,13 +21,16 @@ import java.util.ArrayList;
  * Never shown. Apps use PHONE_LISTENER and never edit this. eifphone.toml needs listening = true.
  */
 public class EifPhoneListener extends View {
-	/** Told what happened: granted, denied, listening, partial, heard, stopped or failed, with detail. */
+	/** Told what happened: granted, denied, listening, partial, heard, stopped or failed, and in a long
+	 * listening segment, level and ended too, with detail. */
 	public interface OnListenListener {
 		void onListen(String state, String detail);
 	}
 
 	private static final int PERMISSION_REQUEST = 7306;
 	private static final int MOST = 5;	// readings of what was said, the likeliest first
+	private static final int LONG_SILENCE_MS = 60000;	// a long listening ends by itself after this
+	private static final int LEVEL_MS = 50;
 	private static EifPhoneListener current;
 
 	private final Handler main = new Handler(Looper.getMainLooper());
@@ -55,6 +58,22 @@ public class EifPhoneListener extends View {
 
 	/** Listen until the person stops speaking, in `language' such as "en-US". */
 	public void start(final String language) {
+		begin(language, false);
+	}
+
+	/** Listen through pauses until `finish' or a long silence, telling the loudness too. */
+	public void startLong(final String language) {
+		begin(language, true);
+	}
+
+	/** Listen no more, and tell what was heard. */
+	public void finish() {
+		main.post(() -> {
+			if (recognizer != null) recognizer.stopListening();
+		});
+	}
+
+	private void begin(final String language, final boolean isLong) {
 		main.post(() -> {
 			close();
 			Context context = getContext();
@@ -67,9 +86,14 @@ public class EifPhoneListener extends View {
 			intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, language);
 			intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
 			intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MOST);
+			if (isLong && Build.VERSION.SDK_INT >= 33) {
+				intent.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS);
+				intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, LONG_SILENCE_MS);
+				intent.putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY);
+			}
 			try {
 				recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context);
-				recognizer.setRecognitionListener(new Ear(intent));
+				recognizer.setRecognitionListener(new Ear(intent, isLong));
 				recognizer.startListening(intent);
 			} catch (RuntimeException e) {
 				close();
@@ -124,14 +148,23 @@ public class EifPhoneListener extends View {
 
 	private class Ear implements RecognitionListener {
 		private final Intent intent;
+		private final boolean isLong;
+		private long lastLevel;
 
-		Ear(Intent i) {
+		Ear(Intent i, boolean l) {
 			intent = i;
+			isLong = l;
 		}
 
 		@Override public void onReadyForSpeech(Bundle b) { told("listening", ""); }
 		@Override public void onBeginningOfSpeech() { }
-		@Override public void onRmsChanged(float f) { }
+		@Override public void onRmsChanged(float f) {
+			long now = android.os.SystemClock.uptimeMillis();
+			if (isLong && recognizer != null && now - lastLevel >= LEVEL_MS) {
+				lastLevel = now;
+				told("level", Integer.toString(Math.round(f * 10)));
+			}
+		}
 		@Override public void onBufferReceived(byte[] b) { }
 		@Override public void onEndOfSpeech() { }
 		@Override public void onEvent(int kind, Bundle b) { }
@@ -139,6 +172,16 @@ public class EifPhoneListener extends View {
 		@Override public void onPartialResults(Bundle b) {
 			String text = joined(b);
 			if (recognizer != null && !text.isEmpty()) told("partial", text);
+		}
+
+		@Override public void onSegmentResults(Bundle b) {
+			if (recognizer != null) told("segment", joined(b));
+		}
+
+		@Override public void onEndOfSegmentedSession() {
+			if (recognizer == null) return;
+			close();
+			told("ended", "");
 		}
 
 		@Override public void onResults(Bundle b) {

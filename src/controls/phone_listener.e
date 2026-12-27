@@ -16,6 +16,13 @@ note
 			"stopped"	`stop' ended it
 			"failed"	"silence", "permission", "language" (Android is asked to fetch it),
 						"none" (no such recognizer on this phone) or "error" and its number
+
+		`start' hears one utterance. `start_long' listens through pauses, for dictation, until
+		`finish' or a minute of silence, and tells more:
+			"segment"	the final readings of a part; the listening goes on
+			"level"		how loud it is, in tenths of a decibel, some 20 times a second
+			"ended"		it is over, every part told
+		A phone before Android 13 ends at a pause with "heard"; start again to go on.
 	]"
 	author: "Larry Rix"
 
@@ -67,6 +74,25 @@ feature -- Commands
 			listening: is_listening
 		end
 
+	start_long (a_language: READABLE_STRING_8; a_action: PROCEDURE [TUPLE [state: READABLE_STRING_32; detail: READABLE_STRING_32]])
+			-- Listen in `a_language' through the person's pauses, until `finish'.
+		require
+			language_given: not a_language.is_empty
+			quiet: not is_listening
+		do
+			listen_action := a_action
+			is_listening := True
+			call_text ("startLong", a_language.to_string_32)
+		ensure
+			listening: is_listening
+		end
+
+	finish
+			-- Take no more in; what was heard is still told, and then the end.
+		do
+			call ("finish")
+		end
+
 	stop
 			-- Stop at once. "stopped" follows if it was listening.
 		do
@@ -93,6 +119,7 @@ feature {NONE} -- Implementation
 					end
 				else
 					is_listening := l_state.same_string ({STRING_32} "listening") or l_state.same_string ({STRING_32} "partial")
+						or l_state.same_string ({STRING_32} "segment") or l_state.same_string ({STRING_32} "level")
 					if attached listen_action as al_action then
 						al_action.call ([l_state, l_detail])
 					end
