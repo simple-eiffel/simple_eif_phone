@@ -102,13 +102,12 @@ public class EifPhoneListener extends View {
 		});
 	}
 
-	/** Stop at once; nothing more is heard. */
+	/** Stop at once; nothing more is heard. Always answered, or an app that believes it still
+	 * listens would wait for ever. */
 	public void stop() {
 		main.post(() -> {
-			if (recognizer != null) {
-				close();
-				told("stopped", "");
-			}
+			close();
+			told("stopped", "");
 		});
 	}
 
@@ -156,7 +155,7 @@ public class EifPhoneListener extends View {
 			isLong = l;
 		}
 
-		@Override public void onReadyForSpeech(Bundle b) { told("listening", ""); }
+		@Override public void onReadyForSpeech(Bundle b) { if (recognizer != null) told("listening", ""); }
 		@Override public void onBeginningOfSpeech() { }
 		@Override public void onRmsChanged(float f) {
 			long now = android.os.SystemClock.uptimeMillis();
@@ -185,6 +184,7 @@ public class EifPhoneListener extends View {
 		}
 
 		@Override public void onResults(Bundle b) {
+			if (recognizer == null) return;
 			String text = joined(b);
 			close();
 			if (text.isEmpty()) told("failed", "silence"); else told("heard", text);

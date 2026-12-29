@@ -94,7 +94,7 @@ feature -- Commands
 		end
 
 	stop
-			-- Stop at once. "stopped" follows if it was listening.
+			-- Stop at once. "stopped" follows, always.
 		do
 			call ("stop")
 		end
