@@ -93,6 +93,7 @@ feature {NONE} -- Test Runners
 			run_test (agent l_e2e.test_listening_app, "test_listening_app")
 			run_test (agent l_e2e.test_internet_app, "test_internet_app")
 			run_test (agent l_e2e.test_updates_app, "test_updates_app")
+			run_test (agent l_e2e.test_reading_app, "test_reading_app")
 			run_test (agent l_e2e.test_navigation_app, "test_navigation_app")
 			run_test (agent l_e2e.test_deep_folder_builds, "test_deep_folder_builds")
 			run_test (agent l_e2e.test_q12_icon_and_permissions_in_manifest, "test_q12_icon_and_permissions_in_manifest")

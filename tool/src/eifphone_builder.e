@@ -185,6 +185,12 @@ feature -- Stages
 				"android.permission.WAKE_LOCK">>
 		end
 
+	Reading_permissions: ARRAY [STRING_8]
+			-- What `reading = true' asks Android for, besides `Notice_permission'.
+		once
+			Result := <<"android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.WAKE_LOCK">>
+		end
+
 	Stage_generate_c: STRING_8 = "generate_c"
 	Stage_compile: STRING_8 = "compile"
 			-- Followed by " <abi>" in a result name.
@@ -264,6 +270,16 @@ feature -- Manifest
 					end
 				end
 			end
+			if project.uses_reading then
+				across Reading_permissions as ic loop
+					if not (project.uses_recorder and then across Recorder_permissions as r some r.same_string (ic) end) then
+						Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
+					end
+				end
+				if not (project.uses_recorder or project.uses_updates) then
+					Result.append ({STRING_32} "    <uses-permission android:name=%"" + Notice_permission.to_string_32 + {STRING_32} "%"/>%N")
+				end
+			end
 			if project.uses_updates then
 				across Updates_permissions as ic loop
 					Result.append ({STRING_32} "    <uses-permission android:name=%"" + ic.to_string_32 + {STRING_32} "%"/>%N")
@@ -333,11 +349,11 @@ feature -- Manifest
 				Result.append ({STRING_32} "            android:exported=%"false%"%N")
 				Result.append ({STRING_32} "            android:foregroundServiceType=%"microphone%"/>%N")
 			end
-			if project.uses_sensors then
+			if project.uses_sensors or project.uses_reading then
 				Result.append ({STRING_32} "        <service%N")
 				Result.append ({STRING_32} "            android:name=%"io.github.simple_eiffel.eifphone.EifPhoneKeepService%"%N")
 				Result.append ({STRING_32} "            android:exported=%"false%"%N")
-				Result.append ({STRING_32} "            android:foregroundServiceType=%"location%"/>%N")
+				Result.append ({STRING_32} "            android:foregroundServiceType=%"" + (if project.uses_reading then {STRING_32} "mediaPlayback" else {STRING_32} "location" end) + {STRING_32} "%"/>%N")
 			end
 			if project.uses_updates then
 				Result.append ({STRING_32} "        <receiver%N")

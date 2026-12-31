@@ -324,6 +324,25 @@ feature -- Build (AC-2, AC-4, FR-008, FR-011)
 			assert ("once", l_manifest.substring_index ("android.permission.POST_NOTIFICATIONS", l_manifest.substring_index ("android.permission.POST_NOTIFICATIONS", 1) + 1) = 0)
 		end
 
+	test_reading_app
+			-- reading = true brings the service for playing sound; together with sensors it is refused.
+		local
+			d: PATH
+			l_manifest: STRING
+		do
+			d := new_project ("readingapp")
+			toml_replace (d, "java_helper = false", "controls = true%Nreading = true")
+			run_tool ({STRING_32} "build " + text_of (d))
+			assert ("built: " + last_text, last_exit = 0)
+			l_manifest := read_text (d.extended ("build").extended ("AndroidManifest.xml"))
+			assert ("permission", l_manifest.has_substring ("android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"))
+			assert ("service", l_manifest.has_substring ("EifPhoneKeepService") and l_manifest.has_substring ("mediaPlayback"))
+			d := new_project ("readingsensors")
+			toml_replace (d, "java_helper = false", "controls = true%Nreading = true%Nsensors = true")
+			run_tool ({STRING_32} "build " + text_of (d))
+			assert ("refused", last_exit /= 0)
+		end
+
 	test_navigation_app
 			-- location, gl, navigation and links reach the manifest, and EGL and GLESv3 link.
 		local

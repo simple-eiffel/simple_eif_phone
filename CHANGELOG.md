@@ -6,6 +6,8 @@
 - **`PHONE_SENSORS.keep_running`:** called again, its four hours of holding the phone awake start anew, for an app that runs all day. The service now ends when the app is closed or swiped away, instead of leaving its notice behind.
 
 ### Added
+- **`reading = true`** under `[android]`: an app that reads aloud runs on with the screen off, as Android's kind of service for playing sound.
+- **`PHONE_VOICES.set_tell_words`:** tells each word as it is spoken, so that a page can follow the voice.
 - **`PHONE_LISTENER.start_long`:** dictation: listens through pauses until `finish`, tells each part as it is settled, and how loud it is.
 - **`PHONE_WAVE`:** a running sound wave, to show a person that the phone hears them.
 - **`PHONE_SENSORS.rest_until_moved`:** an app kept running lets the phone sleep until it is carried or driven off, then is told so. Uses the phone's significant motion sensor.

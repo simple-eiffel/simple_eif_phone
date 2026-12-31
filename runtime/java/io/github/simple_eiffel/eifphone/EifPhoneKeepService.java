@@ -16,7 +16,7 @@ import android.os.PowerManager;
  * app is in front: Android freezes an app with no foreground service. Shows a notice while
  * it runs and holds the processor awake, at most `LONGEST_MS' from the last hold; `rest'
  * lets the processor sleep, the service still there, so that Android does not freeze the app.
- * Started and stopped by EifPhoneSensors (keepRunning, letGo); it ends with the app. eifphone.toml needs sensors = true.
+ * Started and stopped by EifPhoneSensors (keepRunning, letGo); it ends with the app. eifphone.toml needs sensors = true, or reading = true.
  */
 public class EifPhoneKeepService extends Service {
 	static final String NOTE = "note";
@@ -51,7 +51,8 @@ public class EifPhoneKeepService extends Service {
 			.setOngoing(true)
 			.build();
 		if (Build.VERSION.SDK_INT >= 29) {
-			startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+			// The kind the manifest gives this service: location (sensors = true) or mediaPlayback (reading = true).
+			startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST);
 		} else {
 			startForeground(NOTE_ID, note);
 		}

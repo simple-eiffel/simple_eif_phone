@@ -31,7 +31,7 @@ feature -- Access
 	on_voice: detachable PROCEDURE [TUPLE [kind: READABLE_STRING_32; detail: READABLE_STRING_32]]
 			-- Told "done" with a stretch's id, "missing" with one no voice can read,
 			-- "lost" when other audio takes over, "report" with what `ask_report' asked,
-			-- "voices" with what `list_voices' asked.
+			-- "voices" with what `list_voices' asked, "word" as `set_tell_words' says.
 
 feature -- Element change
 
@@ -48,6 +48,13 @@ feature -- Element change
 			positive: a_rate > 0
 		do
 			call_integer ("setRate", (a_rate * 100).rounded)
+		end
+
+	set_tell_words (a_on: BOOLEAN)
+			-- Tell "word" as each word is spoken, if the voice does: the stretch's id, and where
+			-- in its text the word begins (the first character is 0) and ends, split by blanks.
+		do
+			call_boolean ("setTellWords", a_on)
 		end
 
 	set_guidance (a_on: BOOLEAN)

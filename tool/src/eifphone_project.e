@@ -137,6 +137,10 @@ feature -- Access: [android]
 	uses_sensors: BOOLEAN
 			-- Does the app read steps, heading and pressure, and keep running with the screen
 			-- off? Brings the permissions and the service (PHONE_SENSORS).
+	uses_reading: BOOLEAN
+			-- Does the app read aloud, on with the screen off? Brings the permissions and the service
+			-- (PHONE_SENSORS.keep_running), of the kind for playing sound. Not together with `uses_sensors'.
+
 	uses_location: BOOLEAN
 			-- Does the app read the GPS? Brings the location permissions.
 	uses_gl: BOOLEAN
@@ -335,6 +339,7 @@ feature {NONE} -- Reading tables
 			uses_internet := False
 			uses_updates := False
 			uses_sensors := False
+			uses_reading := False
 			uses_location := False
 			uses_gl := False
 			is_navigation_app := False
@@ -445,6 +450,13 @@ feature {NONE} -- Reading tables
 				uses_sensors := flag (al_t, "android", "sensors")
 				if uses_sensors and not uses_controls then
 					add_error ("android", {STRING_32} "sensors needs controls = true")
+				end
+				uses_reading := flag (al_t, "android", "reading")
+				if uses_reading and not uses_controls then
+					add_error ("android", {STRING_32} "reading needs controls = true")
+				end
+				if uses_reading and uses_sensors then
+					add_error ("android", {STRING_32} "reading and sensors cannot both be true: one service keeps the app running")
 				end
 				uses_location := flag (al_t, "android", "location")
 				if uses_location and not uses_controls then

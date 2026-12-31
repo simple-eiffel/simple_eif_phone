@@ -28,7 +28,7 @@ import java.util.Set;
  * when each is done. Apps use PHONE_VOICES and never edit this.
  */
 public class EifPhoneVoices extends View {
-	/** `kind' is done, missing, lost, report or ready. */
+	/** `kind' is done, missing, lost, report, ready or word. */
 	public interface OnVoiceListener {
 		void onVoice(String kind, String detail);
 	}
@@ -71,6 +71,7 @@ public class EifPhoneVoices extends View {
 	private int started;
 	private int pending;
 	private float rate = 1f;
+	private boolean tellsWords;
 	private OnVoiceListener listener;
 
 	public EifPhoneVoices(Context context) {
@@ -147,6 +148,11 @@ public class EifPhoneVoices extends View {
 
 	private void tell(String kind, String detail) {
 		if (listener != null) listener.onVoice(kind, detail);
+	}
+
+	/** Tell "word" as each word is spoken: the stretch's id, and where in its text the word begins and ends, from 0. */
+	public void setTellWords(boolean on) {
+		tellsWords = on;
 	}
 
 	/** Speaking rate times 100: 100 is normal. */
@@ -300,6 +306,9 @@ public class EifPhoneVoices extends View {
 			e.tts.setAudioAttributes(attributes);
 			e.tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
 				@Override public void onStart(String id) { }
+				@Override public void onRangeStart(String id, int start, int end, int frame) {
+					main.post(() -> { if (tellsWords) tell("word", id + " " + start + " " + end); });
+				}
 				@Override public void onDone(String id) { ended(id); }
 				@Override public void onError(String id) { ended(id); }
 				@Override public void onError(String id, int code) { ended(id); }
