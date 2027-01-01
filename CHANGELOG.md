@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- **`PHONE_SENSORS.keep_running`:** Android 14 and later refuse the service to an app that is out of sight, and that refusal ended the app. It is now told as "failed"; "kept" is told once the service runs.
+
 ### Changed
+- **`PHONE_SENSORS.ask_last_end`:** after a crash in Java, tells the exception's own words; a native crash is marked as one.
 - **`PHONE_SENSORS.keep_running`:** called again, its four hours of holding the phone awake start anew, for an app that runs all day. The service now ends when the app is closed or swiped away, instead of leaving its notice behind.
 
 ### Added

@@ -18,6 +18,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -47,11 +52,51 @@ public class EifPhoneSensors extends View implements SensorEventListener {
 	private final Handler main = new Handler(Looper.getMainLooper());
 	private final Runnable looked = () -> told("looked", "");
 	private TriggerEventListener motion;	// while resting
+	private static boolean watching;
+	private static final int LONGEST_WORDS = 600;
 
 	public EifPhoneSensors(Context context) {
 		super(context);
 		current = this;
 		manager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+		keepCrashWords();
+	}
+
+	/** Android records that an app crashed, not why: write the words down for `askLastEnd'. */
+	private void keepCrashWords() {
+		if (watching) return;
+		watching = true;
+		final File file = crashFile();
+		final Thread.UncaughtExceptionHandler next = Thread.getDefaultUncaughtExceptionHandler();
+		Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
+			try (FileOutputStream out = new FileOutputStream(file)) {
+				String words = String.valueOf(e);
+				out.write(words.substring(0, Math.min(words.length(), LONGEST_WORDS)).getBytes(StandardCharsets.UTF_8));
+			} catch (IOException | RuntimeException x) {
+				// The crash itself matters more.
+			}
+			if (next != null) next.uncaughtException(thread, e);
+		});
+	}
+
+	private File crashFile() {
+		return new File(getContext().getFilesDir(), "eifphone_crash.txt");
+	}
+
+	/** The words of the last crash, once; empty if none were written. */
+	private String crashWords() {
+		File file = crashFile();
+		if (!file.exists()) return "";
+		String words = "";
+		try (FileInputStream in = new FileInputStream(file)) {
+			byte[] buffer = new byte[4 * LONGEST_WORDS];
+			int n = in.read(buffer);
+			if (n > 0) words = new String(buffer, 0, n, StandardCharsets.UTF_8);
+		} catch (IOException e) {
+			// Then without them.
+		}
+		file.delete();
+		return words;
 	}
 
 	public void setOnSensorsListener(OnSensorsListener l) {
@@ -117,9 +162,10 @@ public class EifPhoneSensors extends View implements SensorEventListener {
 		}
 		Intent intent = new Intent(context, EifPhoneKeepService.class);
 		intent.putExtra(EifPhoneKeepService.NOTE, note);
+		// Told when the service has begun: Android may refuse there too.
+		EifPhoneKeepService.answer = refusal -> told(refusal == null ? "kept" : "failed", refusal == null ? "" : refusal);
 		try {
 			context.startForegroundService(intent);
-			told("kept", "");
 		} catch (RuntimeException e) {
 			told("failed", String.valueOf(e.getMessage()));
 		}
@@ -179,7 +225,11 @@ public class EifPhoneSensors extends View implements SensorEventListener {
 			return;
 		}
 		ApplicationExitInfo end = ends.get(0);
-		String words = end.getDescription() == null ? "" : end.getDescription().replace('|', ' ').replace('\n', ' ');
+		String words = end.getDescription() == null ? "" : end.getDescription();
+		String crash = crashWords();
+		if (end.getReason() == ApplicationExitInfo.REASON_CRASH && !crash.isEmpty()) words = crash;
+		if (end.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE) words = words + " (native)";
+		words = words.replace('|', ' ').replace('\n', ' ');
 		told("ended", reason(end.getReason()) + "|" + end.getTimestamp() + "|" + words);
 	}
 

@@ -25,6 +25,13 @@ public class EifPhoneKeepService extends Service {
 	private static final String CHANNEL = "eifphone_keep";
 	private static final long LONGEST_MS = 4L * 60 * 60 * 1000;
 
+	/** Told on the main thread how a start went: null, or why Android refused. */
+	interface Answer {
+		void started(String refusal);
+	}
+
+	static Answer answer;
+
 	/** The one that runs, or null. Used on the main thread only. */
 	static EifPhoneKeepService current;
 
@@ -50,15 +57,28 @@ public class EifPhoneKeepService extends Service {
 			.setContentIntent(tap)
 			.setOngoing(true)
 			.build();
-		if (Build.VERSION.SDK_INT >= 29) {
-			// The kind the manifest gives this service: location (sensors = true) or mediaPlayback (reading = true).
-			startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST);
-		} else {
-			startForeground(NOTE_ID, note);
+		try {
+			if (Build.VERSION.SDK_INT >= 29) {
+				// The kind the manifest gives this service: location (sensors = true) or mediaPlayback (reading = true).
+				startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST);
+			} else {
+				startForeground(NOTE_ID, note);
+			}
+		} catch (RuntimeException e) {
+			// From Android 14 on location is refused to an app out of sight, here and not at
+			// startForegroundService; uncaught it ends the app (MapX, 2027-01-01).
+			tell(String.valueOf(e.getMessage()));
+			stopSelf();
+			return START_NOT_STICKY;
 		}
 		current = this;
 		hold();
+		tell(null);
 		return START_NOT_STICKY;
+	}
+
+	private static void tell(String refusal) {
+		if (answer != null) answer.started(refusal);
 	}
 
 	/** Keep the processor awake from now on; asked again: the time starts anew. */
