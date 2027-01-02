@@ -48,6 +48,7 @@ public class EifPhoneSensors extends View implements SensorEventListener {
 	private final float[] matrix = new float[9];
 	private OnSensorsListener listener;
 	private boolean running;
+	private boolean stepping;
 	private long lastHeading, lastGame, lastPressure;
 	private final Handler main = new Handler(Looper.getMainLooper());
 	private final Runnable looked = () -> told("looked", "");
@@ -148,6 +149,21 @@ public class EifPhoneSensors extends View implements SensorEventListener {
 		if (!running) return;
 		running = false;
 		manager.unregisterListener(this);
+		if (stepping) listen(Sensor.TYPE_STEP_DETECTOR, SensorManager.SENSOR_DELAY_NORMAL);
+	}
+
+	/** Tell the steps only: next to no power, for an app that runs all day. */
+	public void startSteps() {
+		if (stepping) return;
+		stepping = true;
+		if (!running) listen(Sensor.TYPE_STEP_DETECTOR, SensorManager.SENSOR_DELAY_NORMAL);
+	}
+
+	/** Stop telling them, unless all readings are on. */
+	public void stopSteps() {
+		if (!stepping) return;
+		stepping = false;
+		if (!running) manager.unregisterListener(this);
 	}
 
 	/** Keep the app running with the screen off, `note' shown in the notice; told "kept" or "failed". */

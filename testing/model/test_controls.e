@@ -663,6 +663,36 @@ feature -- Updater
 			web_answers.append_character (';')
 		end
 
+feature -- Overlay
+
+	test_overlay
+			-- The buttons go out as one list; what comes back is told as it is.
+		local
+			l_port: TEST_CONTROL_PORT
+			l_controls: PHONE_CONTROLS
+			l_overlay: PHONE_OVERLAY
+		do
+			create l_port.make
+			create l_controls.make (l_port)
+			create l_overlay.make (l_controls)
+			create web_answers.make_empty
+			l_overlay.set_on_told (agent updater_told)
+			assert ("codes", l_overlay.is_code ("go") and not l_overlay.is_code ("") and not l_overlay.is_code ("a|b"))
+			assert ("labels", l_overlay.is_label ({STRING_32} "+1 | 2") and not l_overlay.is_label ({STRING_32} "a%Nb"))
+			l_overlay.add_button ("S", {STRING_32} "At store", 0xFF1A73E8)
+			l_overlay.add_button ("O", {STRING_32} "+1", 0xFF5F6368)
+			l_overlay.show_buttons
+			assert ("wire", attached l_port.last_of (Op_call) as al_o and then al_o.text.ends_with ({STRING_32} "S|#FF1A73E8|At store%NO|#FF5F6368|+1"))
+			l_overlay.set_clock (1_798_900_000_000)
+			assert ("clock", attached l_port.last_of (Op_call) as al_o and then al_o.text.ends_with ({STRING_32} "1798900000000"))
+			l_controls.dispatch (event (Kind_control_called, l_overlay.id, 0, "onOverlay|shown|"))
+			assert ("shown", l_overlay.is_shown)
+			l_controls.dispatch (event (Kind_control_called, l_overlay.id, 0, "onOverlay|tap|S"))
+			l_controls.dispatch (event (Kind_control_called, l_overlay.id, 0, "onOverlay|failed|not allowed"))
+			assert ("not shown", not l_overlay.is_shown)
+			assert ("told", web_answers.same_string ("shown:;tap:S;failed:not allowed;"))
+		end
+
 feature -- Pictures
 
 	test_pictures_answer_each_request_once

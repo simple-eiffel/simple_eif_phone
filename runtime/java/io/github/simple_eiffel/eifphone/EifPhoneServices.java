@@ -143,6 +143,11 @@ public class EifPhoneServices extends View {
 		else activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 	}
 
+	/** Hide the app and show what was there before it; it is not closed. */
+	public void sendToBack() {
+		((Activity) getContext()).moveTaskToBack(true);
+	}
+
 	public void openTextToSpeechSettings() {
 		getContext().startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
 	}

@@ -97,6 +97,13 @@ feature -- Screen
 			call_boolean ("keepScreenOn", a_on)
 		end
 
+	send_to_back
+			-- Hide the app and show what was there before it; it is not closed. For the Back key of an
+			-- app that must go on: opened by another app's link, Android would close it.
+		do
+			call ("sendToBack")
+		end
+
 	open_speech_settings
 			-- Open the phone's text-to-speech settings.
 		do

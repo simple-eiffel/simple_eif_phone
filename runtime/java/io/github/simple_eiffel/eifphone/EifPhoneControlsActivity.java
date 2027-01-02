@@ -782,6 +782,7 @@ public class EifPhoneControlsActivity extends EifPhoneActivity {
 	@Override
 	protected void onDestroy() {
 		ui.removeCallbacks(turn);
+		EifPhoneOverlay.screenGone();
 		if (isFinishing()) stopService(new android.content.Intent(this, EifPhoneKeepService.class));
 		super.onDestroy();
 	}

@@ -206,6 +206,19 @@ updater.open_permission                    -- the phone&#x27;s switch for it
 updater.install (path, sha256)             -- "installing", "asking" or "failed" and why</code></pre>
                 <p>Only a newer package of this same app is handed over, and only if its bytes have that checksum. Android refuses one signed with another key. Android closes the app, replaces it and keeps its files; it does not let an app open itself again, so a notice offers to. Save everything before you call <code>install</code>. The user must once allow the app to install packages, and the phone may ask to confirm.</p>
             </section>
+            <section id="overlay">
+                <h2>A panel over other apps</h2>
+                <p><code>PHONE_OVERLAY</code> floats a line of text with a running clock, and buttons, over whatever app is in front. The user drags it by its line. Nothing of the app below is read, and that app may choose to hide such panels. Set <code>controls = true</code> and <code>permissions = [&quot;android.permission.SYSTEM_ALERT_WINDOW&quot;]</code> in <code>eifphone.toml</code>, then:</p>
+                <pre><code>create overlay.make (phone.controls)
+overlay.set_on_told (agent on_overlay)     -- hears a word and its detail: "tap", "go"
+overlay.ask_allowed                        -- "allowed" or "blocked"
+overlay.open_permission                    -- the phone&#x27;s switch for it
+overlay.set_words ("At the store")
+overlay.set_clock (since_ms)               -- counts up by itself
+overlay.add_button ("go", "Got it", 0xFF1A73E8)
+overlay.show</code></pre>
+                <p>To hear the buttons while another app is in front, the app must keep running: <code>PHONE_SENSORS.keep_running</code>. For its Back key, <code>PHONE_SERVICES.send_to_back</code> hides the app without closing it.</p>
+            </section>
             <section id="pictures">
                 <h2>Pictures as textures</h2>
                 <p><code>PHONE_PICTURES</code> reads a WebP, JPEG or PNG file into plain memory without holding up the screen, for an app that draws with OpenGL ES.</p>

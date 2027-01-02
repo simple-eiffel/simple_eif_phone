@@ -10,6 +10,9 @@
 - **`PHONE_SENSORS.keep_running`:** called again, its four hours of holding the phone awake start anew, for an app that runs all day. The service now ends when the app is closed or swiped away, instead of leaving its notice behind.
 
 ### Added
+- **`PHONE_SERVICES.send_to_back`:** hides the app without closing it, for the Back key of an app that must go on.
+- **`PHONE_SENSORS.start_steps`:** the steps alone, for an app that runs all day.
+- **`PHONE_OVERLAY`:** a small panel of the app's own that floats over whatever app is in front: a line of text with a running clock, and buttons. The user drags it; nothing of the app below is read. Needs the permission `android.permission.SYSTEM_ALERT_WINDOW` and the user's yes.
 - **`reading = true`** under `[android]`: an app that reads aloud runs on with the screen off, as Android's kind of service for playing sound.
 - **`PHONE_VOICES.set_tell_words`:** tells each word as it is spoken, so that a page can follow the voice.
 - **`PHONE_LISTENER.start_long`:** dictation: listens through pauses until `finish`, tells each part as it is settled, and how loud it is.

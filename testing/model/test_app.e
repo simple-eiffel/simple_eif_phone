@@ -78,6 +78,7 @@ feature {NONE} -- Test Runners
 			run_test (agent l_controls.test_web_answers_each_request_once, "test_web_answers_each_request_once")
 			run_test (agent l_controls.test_web_refuses_bad_input, "test_web_refuses_bad_input")
 			run_test (agent l_controls.test_updater, "test_updater")
+			run_test (agent l_controls.test_overlay, "test_overlay")
 			run_test (agent l_controls.test_pictures_answer_each_request_once, "test_pictures_answer_each_request_once")
 			run_test (agent l_controls.test_fix_wire, "test_fix_wire")
 			run_test (agent l_controls.test_location_hears_fix_and_states, "test_location_hears_fix_and_states")

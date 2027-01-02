@@ -96,6 +96,18 @@ feature -- Basic operations
 			call ("stop")
 		end
 
+	start_steps
+			-- Start telling the steps only, which takes next to no power; `start' and `stop' leave them on.
+		do
+			call ("startSteps")
+		end
+
+	stop_steps
+			-- Stop telling them, unless `start' has all readings on.
+		do
+			call ("stopSteps")
+		end
+
 	keep_running (a_note: READABLE_STRING_32)
 			-- Keep the app running with the screen off, `a_note' in the notice. The phone is held
 			-- awake for at most four hours: called again, they start anew. It ends with the app.
